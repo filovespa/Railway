@@ -99,11 +99,9 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
             .ToImmutableHashSet(SymbolEqualityComparer.Default);
 
         foreach (var read in reads.Where(read => read.Property.Name == "Value"))
-        {
             if (IsUnchecked(read, checkedSymbols))
                 context.ReportDiagnostic(Diagnostic.Create(
                     UncheckedValue, read.Syntax.GetLocation(), NameOf(read.Property.ContainingType)));
-        }
     }
 
     private static bool IsUnchecked(IPropertyReferenceOperation read, ImmutableHashSet<ISymbol?> checkedSymbols)
