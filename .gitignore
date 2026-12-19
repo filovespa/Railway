@@ -430,3 +430,4 @@ bin/
 obj/
 .idea/
 graphify-out/
+.claude/skills/graphify/

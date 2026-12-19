@@ -23,6 +23,7 @@ Railway.slnx
   Railway.Core.Tests/
   Railway.Validation.Tests/
   Railway.AspNetCore.Tests/
+  Directory.Build.props      -> target e pacchetti xUnit condivisi
 /samples
   Railway.Sample.WebApi/     -> Minimal API che usa tutti e 3 i moduli
 Directory.Build.props        -> versioning, nullable enable, LangVersion condivisi

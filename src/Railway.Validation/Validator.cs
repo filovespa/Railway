@@ -21,7 +21,7 @@ public readonly struct Validator<T>
         _stopped = stopped;
     }
 
-    public static Validator<T> For(T value) => new(value, Array.Empty<Error>(), stopped: false);
+    internal static Validator<T> For(T value) => new(value, Array.Empty<Error>(), stopped: false);
 
     public Validator<T> EnsureAll(Func<T, bool> predicate, Error error) =>
         Check(predicate, error, stopOnFailure: false);
@@ -47,7 +47,7 @@ public readonly struct Validator<T>
             : ValidationResult<T>.Failure(_errors);
 }
 
-/// <summary>Factory non generica per abilitare l'inferenza del tipo: <c>Validator.For(x)</c> invece di <c>Validator&lt;X&gt;.For(x)</c>.</summary>
+/// <summary>Punto di ingresso: <c>Validator.For(x)</c> inferisce il tipo dal valore.</summary>
 public static class Validator
 {
     public static Validator<T> For<T>(T value) => Validator<T>.For(value);

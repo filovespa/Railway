@@ -24,6 +24,7 @@ dotnet test Railway.slnx
 
 ## Note importanti prima di usarlo
 
-- Le versioni dei pacchetti NuGet nei `.csproj` di test (xunit, Microsoft.NET.Test.Sdk) sono indicative: `dotnet list package --outdated` per allinearle.
+- Le versioni dei pacchetti NuGet in `tests/Directory.Build.props` (xunit, Microsoft.NET.Test.Sdk) sono indicative: `dotnet list package --outdated` per allinearle.
 - **FluentAssertions non è incluso di proposito**: dalla v8 (gennaio 2025) richiede una licenza commerciale a pagamento per uso commerciale. I test usano `Assert` di xUnit. Alternative gratuite: Shouldly o AwesomeAssertions.
 - `Railway.AspNetCore` punta solo a `net10.0` (non `netstandard2.1`) perché ASP.NET Core non supporta target netstandard dalla 3.0 in poi.
+- La skill Claude Code di graphify non è versionata: `graphify install --project --platform windows` la rigenera.

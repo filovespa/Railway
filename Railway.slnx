@@ -4,6 +4,7 @@
     <File Path="Directory.Build.props" />
     <File Path="README.md" />
     <File Path="docs/DESIGN.md" />
+    <File Path="tests/Directory.Build.props" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Railway.Core/Railway.Core.csproj" />
