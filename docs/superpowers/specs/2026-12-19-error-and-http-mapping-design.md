@@ -16,6 +16,7 @@ Chi usa la libreria deve poter creare i propri tipi di errore senza modificarla,
 
 - `Error` è un `record` non sealed: `Code`, `Message`, `Type`, `Field` opzionale.
 - `default(Result<T>).Error` e `default(ValidationResult<T>).Errors` espongono ancora `Error.None`, mai null. `Failure(null)` lancia.
+- `Error.None` ha tipo `Unexpected`: un risultato mai inizializzato è un bug del server e dà 500.
 - Nuovo `ErrorType.Forbidden`.
 
 | Caso | Risposta |
