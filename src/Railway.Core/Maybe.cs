@@ -22,7 +22,10 @@ public readonly struct Maybe<T>
         _value = value;
     }
 
-    public static Maybe<T> Some(T value) => new(true, value);
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> è null: usa <see cref="FromNullable"/>.</exception>
+    public static Maybe<T> Some(T value) =>
+        value is null ? throw new ArgumentNullException(nameof(value)) : new(true, value);
+
     public static Maybe<T> None() => new(false, default!);
 
     public static Maybe<T> FromNullable(T? value) => value is null ? None() : Some(value);

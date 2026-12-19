@@ -41,15 +41,15 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 
 - `Error` (readonly record struct: `Code`, `Message`, `ErrorType`) con factory `Failure`/`Validation`/`NotFound`/`Conflict`/`Unauthorized`/`Unexpected`.
 - `Result<T>`: `IsSuccess`, `IsFailure`, `Value` (lancia se fallito), `Error` (lancia se riuscito), `Success`, `Failure`, conversioni implicite da `T` e da `Error`.
-- Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più gli overload `…Async` su `Task<Result<T>>`.
-- `Maybe<T>` (`Some`/`None`/`FromNullable`) con `ToResult(Error)`, `Map`, `Where`.
+- Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più gli overload `…Async` su `Task<Result<T>>`. `TapAsync`/`TapErrorAsync` partono anche da `Result<T>`; `Tap`/`TapError` con lambda async non compilano.
+- `Maybe<T>` (`Some`/`None`/`FromNullable`) con `ToResult(Error)`, `Map`, `Where`. `Some(null)` lancia; `Map` che ritorna null dà `None`.
 - `Unit` per i `Result` senza valore.
 
 ## 5. Railway.Validation — aggregazione errori
 
-- `Validator<T>`: builder che porta sempre con sé il valore originale; `EnsureAll` valuta ogni regola e accumula gli errori, `Build()` produce il `ValidationResult<T>`.
+- `Validator<T>`: builder che porta sempre con sé il valore originale; `EnsureAll` valuta ogni regola e accumula gli errori, `EnsureOrStop` salta le regole successive se fallisce (precondizioni, es. non-null), `Build()` produce il `ValidationResult<T>`.
 - `Validator.For(x)`: factory non generica per l'inferenza del tipo.
-- `ValidationResult<T>`: `Value` o `Errors` (lista completa); `Map`, `Combine`, `ToResult` (verso fail-fast, primo errore).
+- `ValidationResult<T>`: `Value` o `Errors` (lista completa, mai vuota); `Map`, `Combine`, `ToResult` (verso fail-fast, primo errore).
 
 ## 6. Railway.AspNetCore — integrazione
 

@@ -31,4 +31,12 @@ public class MaybeTests
         Assert.True(result.IsFailure);
         Assert.Equal("Item.NotFound", result.Error.Code);
     }
+
+    [Fact]
+    public void Some_RejectsNull() =>
+        Assert.Throws<ArgumentNullException>(() => Maybe<string>.Some(null!));
+
+    [Fact]
+    public void Map_ReturningNull_GivesNone() =>
+        Assert.True(Maybe<string>.Some("x").Map(_ => (string?)null).HasNoValue);
 }

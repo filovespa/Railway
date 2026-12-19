@@ -79,4 +79,52 @@ public class ResultTests
         Assert.Equal("ok", success);
         Assert.Equal("fail", failure);
     }
+
+    [Fact]
+    public void DefaultResult_IsFailureWithErrorNone()
+    {
+        var error = default(Result<int>).Error;
+
+        Assert.Equal(Error.None, error);
+        Assert.Equal("", error.Code);
+        Assert.Equal("", error.Message);
+    }
+
+    [Fact]
+    public async Task TapAsync_AwaitsActionOnlyOnSuccess()
+    {
+        var calls = 0;
+        async Task Action(int _) { await Task.Yield(); calls++; }
+
+        await Result<int>.Success(1).TapAsync(Action);
+        await Result<int>.Failure(Error.Failure("X", "x")).TapAsync(Action);
+
+        Assert.Equal(1, calls);
+        await Assert.ThrowsAsync<FormatException>(() =>
+            Result<int>.Success(1).TapAsync(async _ => { await Task.Yield(); throw new FormatException(); }));
+    }
+
+    [Fact]
+    public async Task TapErrorAsync_AwaitsActionOnlyOnFailure()
+    {
+        var calls = 0;
+        async Task Action(Error _) { await Task.Yield(); calls++; }
+
+        await Result<int>.Success(1).TapErrorAsync(Action);
+        await Result<int>.Failure(Error.Failure("X", "x")).TapErrorAsync(Action);
+
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData(nameof(ResultExtensions.Tap))]
+    [InlineData(nameof(ResultExtensions.TapError))]
+    public void SyncTap_WithAsyncAction_IsCompileError(string name)
+    {
+        var overload = Assert.Single(typeof(ResultExtensions).GetMethods(), m =>
+            m.Name == name && m.GetParameters()[1].ParameterType.Name.StartsWith("Func"));
+
+        var obsolete = (ObsoleteAttribute)Attribute.GetCustomAttribute(overload, typeof(ObsoleteAttribute))!;
+        Assert.True(obsolete.IsError);
+    }
 }

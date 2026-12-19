@@ -32,6 +32,16 @@ public static class ResultExtensions
         return result;
     }
 
+    /// <summary>Blocca in compilazione le lambda async, che con Action diventerebbero async void.</summary>
+    [Obsolete("Usa TapAsync: Tap non attende l'azione asincrona.", error: true)]
+    public static Result<T> Tap<T>(this Result<T> result, Func<T, Task> action) =>
+        throw new NotSupportedException();
+
+    /// <inheritdoc cref="Tap{T}(Result{T}, Func{T, Task})"/>
+    [Obsolete("Usa TapErrorAsync: TapError non attende l'azione asincrona.", error: true)]
+    public static Result<T> TapError<T>(this Result<T> result, Func<Error, Task> action) =>
+        throw new NotSupportedException();
+
     public static Result<T> MapError<T>(this Result<T> result, Func<Error, Error> map) =>
         result.IsFailure ? Result<T>.Failure(map(result.Error)) : result;
 
@@ -68,6 +78,18 @@ public static class ResultExtensions
     {
         var result = await resultTask.ConfigureAwait(false);
         if (result.IsSuccess) await action(result.Value).ConfigureAwait(false);
+        return result;
+    }
+
+    public static async Task<Result<T>> TapAsync<T>(this Result<T> result, Func<T, Task> action)
+    {
+        if (result.IsSuccess) await action(result.Value).ConfigureAwait(false);
+        return result;
+    }
+
+    public static async Task<Result<T>> TapErrorAsync<T>(this Result<T> result, Func<Error, Task> action)
+    {
+        if (result.IsFailure) await action(result.Error).ConfigureAwait(false);
         return result;
     }
 
