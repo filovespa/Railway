@@ -25,23 +25,18 @@ public static class FluentValidationExtensions
             : ValidationResult<T>.Failure([.. result.Errors.Select(ToError)]);
 
     /// <summary>
-    /// Valida <paramref name="value"/> e converte l'esito come <see cref="ToValidationResult"/>. Se FluentValidation
-    /// o una regola lancia un'eccezione, l'esito è un Failure con il solo <see cref="ExceptionError"/>: succede anche
-    /// con <paramref name="value"/> null, a meno che il validator non lo gestisca in PreValidate, e con regole
-    /// asincrone, che richiedono <see cref="ValidateToResultAsync"/>.
+    /// Valida <paramref name="value"/> e converte l'esito come <see cref="ToValidationResult"/>. Come in Check.For, le
+    /// eccezioni si propagano: FluentValidation ne lancia una anche con <paramref name="value"/> null, a meno che il
+    /// validator non lo gestisca in PreValidate, e con regole asincrone, che richiedono
+    /// <see cref="ValidateToResultAsync"/>.
     /// </summary>
     public static ValidationResult<T> ValidateToResult<T>(this IValidator<T> validator, T value) =>
-        Result.Try(() => validator.Validate(value))
-            .Match(result => result.ToValidationResult(value), ValidationResult<T>.Failure);
+        validator.Validate(value).ToValidationResult(value);
 
-    /// <summary>
-    /// Come <see cref="ValidateToResult"/>, ma esegue anche le regole asincrone. Un annullamento si propaga come
-    /// eccezione, un timeout diventa un Failure.
-    /// </summary>
-    public static Task<ValidationResult<T>> ValidateToResultAsync<T>(
+    /// <summary>Come <see cref="ValidateToResult"/>, ma esegue anche le regole asincrone.</summary>
+    public static async Task<ValidationResult<T>> ValidateToResultAsync<T>(
         this IValidator<T> validator, T value, CancellationToken cancellationToken = default) =>
-        Result.TryAsync(() => validator.ValidateAsync(value, cancellationToken))
-            .MatchAsync(result => result.ToValidationResult(value), ValidationResult<T>.Failure);
+        (await validator.ValidateAsync(value, cancellationToken)).ToValidationResult(value);
 
     // I ValidationFailure creati a mano (es. AddFailure in una regola Custom) possono non avere codice o messaggio.
     private static Error ToError(ValidationFailure failure) =>

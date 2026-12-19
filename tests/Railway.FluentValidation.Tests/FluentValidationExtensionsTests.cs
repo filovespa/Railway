@@ -123,16 +123,13 @@ public class FluentValidationExtensionsTests
         Assert.Equal("Customer", Assert.Single(result.Errors).Field);
     }
 
-    private static Exception ExceptionOf<T>(ValidationResult<T> result) =>
-        Assert.IsType<ExceptionError>(Assert.Single(result.Errors)).Exception;
-
     [Fact]
-    public async Task NullModel_IsAnUnexpectedFailure()
+    public async Task NullModel_Throws()
     {
         var validator = new OrderValidator();
 
-        Assert.IsType<InvalidOperationException>(ExceptionOf(validator.ValidateToResult(null!)));
-        Assert.IsType<InvalidOperationException>(ExceptionOf(await validator.ValidateToResultAsync(null!)));
+        Assert.Throws<InvalidOperationException>(() => validator.ValidateToResult(null!));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => validator.ValidateToResultAsync(null!));
     }
 
     private sealed class NullAwareValidator : AbstractValidator<Order>
@@ -177,12 +174,9 @@ public class FluentValidationExtensionsTests
     }
 
     [Fact]
-    public void AsyncRules_InTheSyncVersion_AreAnUnexpectedFailure()
-    {
-        var result = AsyncValidator(_ => Later(true)).ValidateToResult(ValidOrder);
-
-        Assert.IsType<AsyncValidatorInvokedSynchronouslyException>(ExceptionOf(result));
-    }
+    public void AsyncRules_InTheSyncVersion_Throw() =>
+        Assert.Throws<AsyncValidatorInvokedSynchronouslyException>(
+            () => AsyncValidator(_ => Later(true)).ValidateToResult(ValidOrder));
 
     [Fact]
     public async Task Cancellation_ReachesTheRunningRule_AndPropagates()
@@ -200,23 +194,13 @@ public class FluentValidationExtensionsTests
     }
 
     [Fact]
-    public async Task ExceptionInsideARule_BecomesAFailure()
+    public async Task ExceptionInsideARule_Propagates()
     {
         var down = new InvalidOperationException("database down");
         var syncValidator = ValidatorWith<Order>(v => v.RuleFor(o => o.Customer).Must(_ => throw down));
 
-        Assert.Same(down, ExceptionOf(syncValidator.ValidateToResult(ValidOrder)));
-        Assert.Same(down, ExceptionOf(await AsyncValidator(_ => throw down).ValidateToResultAsync(ValidOrder)));
-    }
-
-    [Fact]
-    public async Task TimeoutInsideARule_BecomesAFailure()
-    {
-        // Così HttpClient segnala un proprio timeout.
-        var timeout = new TaskCanceledException("timeout", new TimeoutException());
-
-        var result = await AsyncValidator(_ => throw timeout).ValidateToResultAsync(ValidOrder);
-
-        Assert.Same(timeout, ExceptionOf(result));
+        Assert.Same(down, Assert.Throws<InvalidOperationException>(() => syncValidator.ValidateToResult(ValidOrder)));
+        Assert.Same(down, await Assert.ThrowsAsync<InvalidOperationException>(
+            () => AsyncValidator(_ => throw down).ValidateToResultAsync(ValidOrder)));
     }
 }

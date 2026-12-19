@@ -19,13 +19,16 @@ Railway.slnx
   Railway.Core/              -> Result<T>, Maybe<T>, Error, Ensure/Map/Bind/Tap/Match (fail-fast)
   Railway.Validation/        -> aggregazione multi-errore (Validator<T>), dipende da Railway.Core
   Railway.AspNetCore/        -> mapping Result -> IActionResult / IResult, ProblemDetails
+  Railway.Http/              -> HttpResponseMessage -> Result/ValidationResult, l'inverso di AspNetCore
+  Railway.Json/              -> converter System.Text.Json per Result e Maybe
+  Railway.EntityFrameworkCore/ -> riga non trovata e salvataggio concorrente come Result
+  Railway.FluentValidation/  -> validator di FluentValidation -> ValidationResult
+  Railway.Testing/           -> asserzioni senza dipendenze da un framework di test
 /tests
-  Railway.Core.Tests/
-  Railway.Validation.Tests/
-  Railway.AspNetCore.Tests/
+  Railway.<Modulo>.Tests/    -> uno per modulo
   Directory.Build.props      -> target e pacchetti xUnit condivisi
 /samples
-  Railway.Sample.WebApi/     -> Minimal API che usa tutti e 3 i moduli
+  Railway.Sample.WebApi/     -> Minimal API che usa Core, Validation e AspNetCore
 Directory.Build.props        -> versioning, nullable, avvisi come errori
 ```
 
@@ -61,6 +64,14 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 - `ValidationResult`: se c'è un errore non di validazione risponde con il primo di questi, altrimenti `ValidationProblem` con tutti gli errori per `Field` (o `Code` se manca).
 - Risposte diverse da queste: `Match`.
 
-## 7. Testing
+## 7. Moduli di integrazione
+
+- **Railway.Http**: `ReadResultAsync<T>` e `ReadValidationResultAsync<T>` su `Task<HttpResponseMessage>`. Codice, campo e tipo arrivano da ProblemDetails; senza, l'errore è `Http.<status>`. Rete, timeout e JSON non valido diventano `ExceptionError`.
+- **Railway.Json**: `AddRailway()` sulle `JsonSerializerOptions`. Di un errore derivato si scrivono solo codice, messaggio, tipo e campo. `Maybe` è il valore nudo o `null`.
+- **Railway.EntityFrameworkCore**: `FirstOrErrorAsync(error)`; `SaveChangesResultAsync()` dà `Conflict` con codice `Db.Concurrency` se la riga è cambiata nel frattempo.
+- **Railway.FluentValidation**: `ValidateToResult`/`ValidateToResultAsync`, `ToValidationResult` per un esito già calcolato. Le eccezioni nelle regole si propagano, come in `Check.For`.
+- **Railway.Testing**: `ShouldBeSuccess`, `ShouldFail`, `ShouldFailWith`, `ShouldBe<TError>`, `ShouldBeSome`, `ShouldBeNone`.
+
+## 8. Testing
 
 xUnit con `Assert` nativo (FluentAssertions v8+ è a pagamento per uso commerciale). Test paralleli fail-fast vs aggregazione sullo stesso scenario, per documentare la differenza di comportamento.

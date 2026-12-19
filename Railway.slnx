@@ -10,11 +10,21 @@
     <Project Path="src/Railway.Core/Railway.Core.csproj" />
     <Project Path="src/Railway.Validation/Railway.Validation.csproj" />
     <Project Path="src/Railway.AspNetCore/Railway.AspNetCore.csproj" />
+    <Project Path="src/Railway.Json/Railway.Json.csproj" />
+    <Project Path="src/Railway.Http/Railway.Http.csproj" />
+    <Project Path="src/Railway.EntityFrameworkCore/Railway.EntityFrameworkCore.csproj" />
+    <Project Path="src/Railway.FluentValidation/Railway.FluentValidation.csproj" />
+    <Project Path="src/Railway.Testing/Railway.Testing.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Railway.Core.Tests/Railway.Core.Tests.csproj" />
     <Project Path="tests/Railway.Validation.Tests/Railway.Validation.Tests.csproj" />
     <Project Path="tests/Railway.AspNetCore.Tests/Railway.AspNetCore.Tests.csproj" />
+    <Project Path="tests/Railway.Json.Tests/Railway.Json.Tests.csproj" />
+    <Project Path="tests/Railway.Http.Tests/Railway.Http.Tests.csproj" />
+    <Project Path="tests/Railway.EntityFrameworkCore.Tests/Railway.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/Railway.FluentValidation.Tests/Railway.FluentValidation.Tests.csproj" />
+    <Project Path="tests/Railway.Testing.Tests/Railway.Testing.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Railway.Sample.WebApi/Railway.Sample.WebApi.csproj" />
