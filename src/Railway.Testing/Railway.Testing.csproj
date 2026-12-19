@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <PackageId>Railway.Testing</PackageId>
     <Description>Asserzioni per testare Result, ValidationResult e Maybe di Railway con qualsiasi framework di test: se falliscono, il messaggio riporta l'errore o il valore reale.</Description>
   </PropertyGroup>
 

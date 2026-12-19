@@ -5,10 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
 app.MapPost("/members", (RegisterMemberRequest request) =>
-{
-    var validation = Email.CreateWithAllErrors(request.Email);
-    return validation.ToHttpResult();
-});
+    Email.CreateWithAllErrors(request.Email).ToHttpResult());
 
 app.Run();
 

@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <PackageId>Railway.Core</PackageId>
     <Description>Railway Oriented Programming primitives per .NET: Result&lt;T&gt;, Maybe&lt;T&gt;, Ensure/Map/Bind/Tap/Match, con overload async.</Description>
   </PropertyGroup>
 

@@ -21,17 +21,17 @@ public readonly struct ValidationResult<T>
         : throw new InvalidOperationException("Cannot access Value of a failed ValidationResult.");
 
     public IReadOnlyList<Error> Errors => IsFailure
-        ? _errors ?? new[] { Error.None }
+        ? _errors ?? [Error.None]
         : throw new InvalidOperationException("Cannot access Errors of a successful ValidationResult.");
 
-    internal ValidationResult(bool isSuccess, T value, IReadOnlyList<Error> errors)
+    private ValidationResult(bool isSuccess, T value, IReadOnlyList<Error>? errors)
     {
         IsSuccess = isSuccess;
         _value = value;
         _errors = errors;
     }
 
-    public static ValidationResult<T> Success(T value) => new(true, value, Array.Empty<Error>());
+    public static ValidationResult<T> Success(T value) => new(true, value, null);
 
     /// <exception cref="ArgumentException"><paramref name="errors"/> è vuoto o contiene null.</exception>
     public static ValidationResult<T> Failure(IReadOnlyList<Error> errors)
@@ -42,5 +42,5 @@ public readonly struct ValidationResult<T>
         return new(false, default!, errors.ToArray());
     }
 
-    public static ValidationResult<T> Failure(Error error) => Failure(new[] { error });
+    public static ValidationResult<T> Failure(Error error) => Failure([error]);
 }

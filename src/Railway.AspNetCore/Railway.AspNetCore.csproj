@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <PackageId>Railway.AspNetCore</PackageId>
     <Description>Integrazione ASP.NET Core per Railway: mappa Result&lt;T&gt; / ValidationResult&lt;T&gt; su IResult (Minimal API) e IActionResult (MVC), usando ProblemDetails (RFC 7807).</Description>
   </PropertyGroup>
 

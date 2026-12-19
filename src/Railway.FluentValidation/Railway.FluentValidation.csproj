@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <PackageId>Railway.FluentValidation</PackageId>
     <Description>Ponte tra FluentValidation e Railway.Validation: l'esito di un validator diventa un ValidationResult&lt;T&gt;.</Description>
   </PropertyGroup>
 
