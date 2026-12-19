@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Railway.Core;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.Json.Tests;
 
@@ -18,83 +18,83 @@ public class ResultJsonTests
     private static Result<T> RoundTrip<T>(Result<T> result) =>
         JsonSerializer.Deserialize<Result<T>>(JsonSerializer.Serialize(result, Options), Options);
 
-    [Fact]
+    [TestMethod]
     public void AddRailway_ReturnsTheSameOptions()
     {
         var options = new JsonSerializerOptions();
 
-        Assert.Same(options, options.AddRailway());
+        Assert.AreSame(options, options.AddRailway());
     }
 
-    [Fact]
+    [TestMethod]
     public void Success_HasValueOnly()
     {
         var json = JsonSerializer.Serialize(Result.Success(5), Options);
 
-        Assert.Equal("""{"isSuccess":true,"value":5}""", json);
-        Assert.Equal(Result.Success(5), JsonSerializer.Deserialize<Result<int>>(json, Options));
+        Assert.AreEqual("""{"isSuccess":true,"value":5}""", json);
+        Assert.AreEqual(Result.Success(5), JsonSerializer.Deserialize<Result<int>>(json, Options));
     }
 
-    [Fact]
+    [TestMethod]
     public void Failure_HasErrorOnly()
     {
         var result = Result.Failure<int>(Error.Validation("Email.Invalid", "not valid", "email"));
 
         var json = JsonSerializer.Serialize(result, Options);
 
-        Assert.Equal(
+        Assert.AreEqual(
             """{"isSuccess":false,"error":{"code":"Email.Invalid","message":"not valid","type":"Validation","field":"email"}}""",
             json);
-        Assert.Equal(result, JsonSerializer.Deserialize<Result<int>>(json, Options));
+        Assert.AreEqual(result, JsonSerializer.Deserialize<Result<int>>(json, Options));
     }
 
-    [Fact]
+    [TestMethod]
     public void Failure_OmitsNullField() =>
-        Assert.Equal(
+        Assert.AreEqual(
             """{"isSuccess":false,"error":{"code":"X","message":"x","type":"NotFound"}}""",
             JsonSerializer.Serialize(Result.Failure<int>(Error.NotFound("X", "x")), Options));
 
-    [Fact]
+    [TestMethod]
     public void EveryErrorType_RoundTrips() =>
-        Assert.All(Enum.GetValues<ErrorType>(), type =>
+        TestAssert.All(Enum.GetValues<ErrorType>(), type =>
         {
             var result = Result.Failure<int>(new Error("X", "x", type));
-            Assert.Equal(result, RoundTrip(result));
+            Assert.AreEqual(result, RoundTrip(result));
         });
 
-    [Fact]
+    [TestMethod]
     public void SuccessWithNull_RoundTrips()
     {
         var result = RoundTrip(Result.Success<string?>(null));
 
-        Assert.True(result.IsSuccess);
-        Assert.Null(result.Value);
+        Assert.IsTrue(result.IsSuccess);
+        Assert.IsNull(result.Value);
     }
 
-    [Fact]
+    [TestMethod]
     public void Unit_RoundTrips()
     {
-        Assert.Equal(Result.Success(Unit.Value), RoundTrip(Result.Success(Unit.Value)));
-        Assert.True(RoundTrip(Result.Failure<Unit>(Error.Conflict("X", "x"))).IsFailure);
+        Assert.AreEqual(Result.Success(Unit.Value), RoundTrip(Result.Success(Unit.Value)));
+        Assert.IsTrue(RoundTrip(Result.Failure<Unit>(Error.Conflict("X", "x"))).IsFailure);
     }
 
-    [Fact]
+    [TestMethod]
     public void Default_StaysAFailure() =>
-        Assert.Equal(Error.None, RoundTrip(default(Result<int>)).Error);
+        Assert.AreEqual(Error.None, RoundTrip(default(Result<int>)).Error);
 
-    [Fact]
+    [TestMethod]
     public void Nested_RoundTrips()
     {
         var none = Result.Success(Maybe<int>.None());
         var some = Maybe<Result<int>>.Some(Error.Conflict("X", "x"));
         var job = new Job(1, Error.Forbidden("X", "x"));
 
-        Assert.Equal(none, RoundTrip(none));
-        Assert.Equal(some, JsonSerializer.Deserialize<Maybe<Result<int>>>(JsonSerializer.Serialize(some, Options), Options));
-        Assert.Equal(job, JsonSerializer.Deserialize<Job>(JsonSerializer.Serialize(job, Options), Options));
+        Assert.AreEqual(none, RoundTrip(none));
+        Assert.AreEqual(some, JsonSerializer.Deserialize<Maybe<Result<int>>>(JsonSerializer.Serialize(some, Options), Options));
+        Assert.AreEqual(job, JsonSerializer.Deserialize<Job>(JsonSerializer.Serialize(job, Options), Options));
     }
 
-    [Fact]
+    [TestMethod]
     public void Value_FollowsCallerOptions_EnvelopeDoesNot()
     {
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseUpper }.AddRailway();
@@ -104,100 +104,100 @@ public class ResultJsonTests
         var successJson = JsonSerializer.Serialize(success, options);
         var failureJson = JsonSerializer.Serialize(failure, options);
 
-        Assert.Equal("""{"isSuccess":true,"value":{"STREET_NAME":"Via Roma","ZIP_CODE":"20100"}}""", successJson);
-        Assert.Equal(
+        Assert.AreEqual("""{"isSuccess":true,"value":{"STREET_NAME":"Via Roma","ZIP_CODE":"20100"}}""", successJson);
+        Assert.AreEqual(
             """{"isSuccess":false,"error":{"code":"X","message":"x","type":"Validation","field":"zip"}}""", failureJson);
-        Assert.Equal(success, JsonSerializer.Deserialize<Result<Address>>(successJson, options));
-        Assert.Equal(failure, JsonSerializer.Deserialize<Result<Address>>(failureJson, options));
+        Assert.AreEqual(success, JsonSerializer.Deserialize<Result<Address>>(successJson, options));
+        Assert.AreEqual(failure, JsonSerializer.Deserialize<Result<Address>>(failureJson, options));
     }
 
-    [Fact]
+    [TestMethod]
     public void DerivedError_WritesBaseFieldsOnly_AndIsReadAsError()
     {
         var json = JsonSerializer.Serialize(Result.Failure<int>(new InsufficientFunds(12.5m)), Options);
 
-        Assert.Equal(
+        Assert.AreEqual(
             """{"isSuccess":false,"error":{"code":"Funds.Insufficient","message":"Saldo insufficiente","type":"Failure"}}""",
             json);
-        Assert.Equal(
+        Assert.AreEqual(
             Error.Failure("Funds.Insufficient", "Saldo insufficiente"),
             JsonSerializer.Deserialize<Result<int>>(json, Options).Error);
     }
 
-    [Fact]
+    [TestMethod]
     public void ExceptionError_KeepsMessageButNotException()
     {
         var result = Result.Failure<int>(new ExceptionError(new InvalidOperationException("boom")));
 
-        Assert.Equal(
+        Assert.AreEqual(
             """{"isSuccess":false,"error":{"code":"Exception","message":"boom","type":"Unexpected"}}""",
             JsonSerializer.Serialize(result, Options));
     }
 
-    [Theory]
-    [InlineData("""{"value":5,"isSuccess":true}""")]
-    [InlineData("""{"extra":{"isSuccess":false,"a":[1,{}]},"isSuccess":true,"more":[[1],2],"value":5,"last":null}""")]
-    [InlineData("""{"isSuccess":true,"value":5,"error":null}""")]
+        [TestMethod]
+        [DataRow("""{"value":5,"isSuccess":true}""")]
+    [DataRow("""{"extra":{"isSuccess":false,"a":[1,{}]},"isSuccess":true,"more":[[1],2],"value":5,"last":null}""")]
+    [DataRow("""{"isSuccess":true,"value":5,"error":null}""")]
     public void Success_IgnoresOrderAndUnknownProperties(string json) =>
-        Assert.Equal(Result.Success(5), JsonSerializer.Deserialize<Result<int>>(json, Options));
+        Assert.AreEqual(Result.Success(5), JsonSerializer.Deserialize<Result<int>>(json, Options));
 
-    [Theory]
-    [InlineData("""{"error":{"field":"f","type":"Conflict","message":"m","code":"c"},"isSuccess":false}""")]
-    [InlineData("""{"isSuccess":false,"error":{"extra":{"code":1},"code":"c","message":"m","type":"Conflict","field":"f"}}""")]
-    [InlineData("""{"value":null,"isSuccess":false,"error":{"code":"c","message":"m","type":"Conflict","field":"f"}}""")]
+        [TestMethod]
+        [DataRow("""{"error":{"field":"f","type":"Conflict","message":"m","code":"c"},"isSuccess":false}""")]
+    [DataRow("""{"isSuccess":false,"error":{"extra":{"code":1},"code":"c","message":"m","type":"Conflict","field":"f"}}""")]
+    [DataRow("""{"value":null,"isSuccess":false,"error":{"code":"c","message":"m","type":"Conflict","field":"f"}}""")]
     public void Failure_IgnoresOrderAndUnknownProperties(string json) =>
-        Assert.Equal(
+        Assert.AreEqual(
             Result.Failure<int>(new Error("c", "m", ErrorType.Conflict, "f")),
             JsonSerializer.Deserialize<Result<int>>(json, Options));
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("null")]
-    [InlineData("5")]
-    [InlineData("[]")]
-    [InlineData("{}")]
-    [InlineData("""{"value":5}""")]
-    [InlineData("""{"error":{"code":"c","message":"m","type":"Failure"}}""")]
-    [InlineData("""{"isSuccess":null,"value":5}""")]
-    [InlineData("""{"isSuccess":"true","value":5}""")]
-    [InlineData("""{"isSuccess":1,"value":5}""")]
-    [InlineData("""{"isSuccess":{},"value":5}""")]
-    [InlineData("""{"isSuccess":true}""")]
-    [InlineData("""{"isSuccess":true,"value":null}""")]
-    [InlineData("""{"isSuccess":true,"value":"x"}""")]
-    [InlineData("""{"isSuccess":true,"value":5""")]
-    [InlineData("""{"isSuccess":true,"value":5,"error":{"code":"c","message":"m","type":"Failure"}}""")]
-    [InlineData("""{"isSuccess":false}""")]
-    [InlineData("""{"isSuccess":false,"value":5}""")]
-    [InlineData("""{"isSuccess":false,"error":null}""")]
-    [InlineData("""{"isSuccess":false,"error":"boom"}""")]
-    [InlineData("""{"isSuccess":false,"error":[]}""")]
-    [InlineData("""{"isSuccess":false,"error":{}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"message":"m","type":"Failure"}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","type":"Failure"}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":null,"message":"m","type":"Failure"}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","message":"m","type":"Boh"}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","message":"m","type":""}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","message":"m","type":null}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","message":"m","type":1}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","message":"m","type":"1"}}""")]
-    [InlineData("""{"isSuccess":false,"error":{"code":"c","message":"m","type":"Validation, NotFound"}}""")]
+        [TestMethod]
+        [DataRow("")]
+    [DataRow("null")]
+    [DataRow("5")]
+    [DataRow("[]")]
+    [DataRow("{}")]
+    [DataRow("""{"value":5}""")]
+    [DataRow("""{"error":{"code":"c","message":"m","type":"Failure"}}""")]
+    [DataRow("""{"isSuccess":null,"value":5}""")]
+    [DataRow("""{"isSuccess":"true","value":5}""")]
+    [DataRow("""{"isSuccess":1,"value":5}""")]
+    [DataRow("""{"isSuccess":{},"value":5}""")]
+    [DataRow("""{"isSuccess":true}""")]
+    [DataRow("""{"isSuccess":true,"value":null}""")]
+    [DataRow("""{"isSuccess":true,"value":"x"}""")]
+    [DataRow("""{"isSuccess":true,"value":5""")]
+    [DataRow("""{"isSuccess":true,"value":5,"error":{"code":"c","message":"m","type":"Failure"}}""")]
+    [DataRow("""{"isSuccess":false}""")]
+    [DataRow("""{"isSuccess":false,"value":5}""")]
+    [DataRow("""{"isSuccess":false,"error":null}""")]
+    [DataRow("""{"isSuccess":false,"error":"boom"}""")]
+    [DataRow("""{"isSuccess":false,"error":[]}""")]
+    [DataRow("""{"isSuccess":false,"error":{}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"message":"m","type":"Failure"}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","type":"Failure"}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":null,"message":"m","type":"Failure"}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","message":"m","type":"Boh"}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","message":"m","type":""}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","message":"m","type":null}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","message":"m","type":1}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","message":"m","type":"1"}}""")]
+    [DataRow("""{"isSuccess":false,"error":{"code":"c","message":"m","type":"Validation, NotFound"}}""")]
     public void Malformed_Throws(string json) =>
-        Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize<Result<int>>(json, Options));
+        Assert.ThrowsException<JsonException>(() => JsonSerializer.Deserialize<Result<int>>(json, Options));
 
-    [Fact]
+    [TestMethod]
     public void UndefinedErrorType_ThrowsOnWrite() =>
-        Assert.ThrowsAny<JsonException>(() =>
+        Assert.ThrowsException<JsonException>(() =>
             JsonSerializer.Serialize(Result.Failure<int>(new Error("X", "x", (ErrorType)99)), Options));
 
-    [Fact]
+    [TestMethod]
     public void ErrorWithoutCodeOrMessage_ThrowsOnWrite()
     {
         foreach (var error in new[] { Error.Failure(null!, "x"), Error.Failure("X", null!) })
-            Assert.Throws<JsonException>(() => JsonSerializer.Serialize(Result.Failure<int>(error), Options));
+            Assert.ThrowsException<JsonException>(() => JsonSerializer.Serialize(Result.Failure<int>(error), Options));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task Stream_ReadInSmallBlocks_RoundTrips()
     {
         var options = new JsonSerializerOptions { DefaultBufferSize = 16 }.AddRailway();
@@ -210,6 +210,6 @@ public class ResultJsonTests
 
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(results, options)));
 
-        Assert.Equal(results, await JsonSerializer.DeserializeAsync<Result<Address>[]>(stream, options));
+        Assert.AreEqual(results, await JsonSerializer.DeserializeAsync<Result<Address>[]>(stream, options));
     }
 }

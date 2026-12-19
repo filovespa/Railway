@@ -2,7 +2,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Railway.Core;
 using Railway.Validation;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.FluentValidation.Tests;
 
@@ -36,27 +36,27 @@ public class FluentValidationExtensionsTests
         return validator;
     }
 
-    [Fact]
+    [TestMethod]
     public void ValidModel_ReturnsTheSameInstance()
     {
         var result = new OrderValidator().ValidateToResult(ValidOrder);
 
-        Assert.Same(ValidOrder, result.Value);
+        Assert.AreSame(ValidOrder, result.Value);
     }
 
-    [Fact]
+    [TestMethod]
     public void InvalidModel_KeepsEveryFailureInOrder_WithNestedFields()
     {
         var order = new Order("", new Address(""), [new Item(""), new Item("pen"), new Item("")]);
 
         var errors = new OrderValidator().ValidateToResult(order).Errors;
 
-        Assert.Equal(["Customer", "Address.City", "Items[0].Name", "Items[2].Name"], errors.Select(e => e.Field));
-        Assert.Equal(Error.Validation("Customer.Empty", "customer required", "Customer"), errors[0]);
-        Assert.Equal(Error.Validation("NotEmptyValidator", "city required", "Address.City"), errors[1]);
+        Assert.AreEqual(["Customer", "Address.City", "Items[0].Name", "Items[2].Name"], errors.Select(e => e.Field));
+        Assert.AreEqual(Error.Validation("Customer.Empty", "customer required", "Customer"), errors[0]);
+        Assert.AreEqual(Error.Validation("NotEmptyValidator", "city required", "Address.City"), errors[1]);
     }
 
-    [Fact]
+    [TestMethod]
     public void WholeModelRule_HasNoField()
     {
         var validator = ValidatorWith<Order>(v =>
@@ -64,10 +64,10 @@ public class FluentValidationExtensionsTests
 
         var result = validator.ValidateToResult(ValidOrder with { Items = [] });
 
-        Assert.Equal(Error.Validation("Order.Empty", "no items"), Assert.Single(result.Errors));
+        Assert.AreEqual(Error.Validation("Order.Empty", "no items"), TestAssert.Single(result.Errors));
     }
 
-    [Fact]
+    [TestMethod]
     public void CustomRule_AddFailureWithoutCode_GetsTheFallbackCode()
     {
         var validator = ValidatorWith<Order>(v => v.RuleFor(o => o.Customer).Custom((_, context) =>
@@ -79,7 +79,7 @@ public class FluentValidationExtensionsTests
 
         var result = validator.ValidateToResult(ValidOrder);
 
-        Assert.Equal(
+        Assert.AreEqual(
             [
                 Error.Validation("Validation", "on the property", "Customer"),
                 Error.Validation("Validation", "on another property", "Other"),
@@ -88,30 +88,30 @@ public class FluentValidationExtensionsTests
             result.Errors);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
+        [TestMethod]
+        [DataRow(null)]
+    [DataRow("")]
     public void HandMadeFailure_WithMissingParts_HasNoNullCodeOrMessage(string? missing)
     {
         var failure = new ValidationFailure(missing, missing) { ErrorCode = missing };
 
         var result = new global::FluentValidation.Results.ValidationResult([failure]).ToValidationResult(1);
 
-        Assert.Equal(Error.Validation("Validation", ""), Assert.Single(result.Errors));
+        Assert.AreEqual(Error.Validation("Validation", ""), TestAssert.Single(result.Errors));
     }
 
-    [Theory]
-    [InlineData(Severity.Error)]
-    [InlineData(Severity.Warning)]
-    [InlineData(Severity.Info)]
+        [TestMethod]
+        [DataRow(Severity.Error)]
+    [DataRow(Severity.Warning)]
+    [DataRow(Severity.Info)]
     public void AnySeverity_IsAFailure(Severity severity)
     {
         var validator = ValidatorWith<Order>(v => v.RuleFor(o => o.Customer).Length(10).WithSeverity(severity));
 
-        Assert.True(validator.ValidateToResult(ValidOrder).IsFailure);
+        Assert.IsTrue(validator.ValidateToResult(ValidOrder).IsFailure);
     }
 
-    [Fact]
+    [TestMethod]
     public void ToValidationResult_WorksWithRuleSets()
     {
         var validator = ValidatorWith<Order>(v =>
@@ -119,17 +119,17 @@ public class FluentValidationExtensionsTests
 
         var result = validator.Validate(ValidOrder, o => o.IncludeRuleSets("Create")).ToValidationResult(ValidOrder);
 
-        Assert.True(validator.ValidateToResult(ValidOrder).IsSuccess);
-        Assert.Equal("Customer", Assert.Single(result.Errors).Field);
+        Assert.IsTrue(validator.ValidateToResult(ValidOrder).IsSuccess);
+        Assert.AreEqual("Customer", TestAssert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task NullModel_Throws()
     {
         var validator = new OrderValidator();
 
-        Assert.Throws<InvalidOperationException>(() => validator.ValidateToResult(null!));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => validator.ValidateToResultAsync(null!));
+        Assert.ThrowsException<InvalidOperationException>(() => validator.ValidateToResult(null!));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => validator.ValidateToResultAsync(null!));
     }
 
     private sealed class NullAwareValidator : AbstractValidator<Order>
@@ -145,12 +145,12 @@ public class FluentValidationExtensionsTests
         }
     }
 
-    [Fact]
+    [TestMethod]
     public void NullModel_HandledInPreValidate_IsAFailure()
     {
         var result = new NullAwareValidator().ValidateToResult(null!);
 
-        Assert.Equal(Error.Validation("Order.Required", "order required"), Assert.Single(result.Errors));
+        Assert.AreEqual(Error.Validation("Order.Required", "order required"), TestAssert.Single(result.Errors));
     }
 
     private static InlineValidator<Order> AsyncValidator(Func<CancellationToken, Task<bool>> rule) =>
@@ -163,22 +163,22 @@ public class FluentValidationExtensionsTests
         return outcome;
     }
 
-    [Fact]
+    [TestMethod]
     public async Task AsyncRules_AreAwaited()
     {
         var passed = await AsyncValidator(_ => Later(true)).ValidateToResultAsync(ValidOrder);
         var failed = await AsyncValidator(_ => Later(false)).ValidateToResultAsync(ValidOrder);
 
-        Assert.Same(ValidOrder, passed.Value);
-        Assert.Equal(Error.Validation("Customer.Taken", "taken", "Customer"), Assert.Single(failed.Errors));
+        Assert.AreSame(ValidOrder, passed.Value);
+        Assert.AreEqual(Error.Validation("Customer.Taken", "taken", "Customer"), TestAssert.Single(failed.Errors));
     }
 
-    [Fact]
+    [TestMethod]
     public void AsyncRules_InTheSyncVersion_Throw() =>
-        Assert.Throws<AsyncValidatorInvokedSynchronouslyException>(
+        Assert.ThrowsException<AsyncValidatorInvokedSynchronouslyException>(
             () => AsyncValidator(_ => Later(true)).ValidateToResult(ValidOrder));
 
-    [Fact]
+    [TestMethod]
     public async Task Cancellation_ReachesTheRunningRule_AndPropagates()
     {
         using var source = new CancellationTokenSource();
@@ -189,18 +189,18 @@ public class FluentValidationExtensionsTests
             return true;
         });
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(
             () => validator.ValidateToResultAsync(ValidOrder, source.Token));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ExceptionInsideARule_Propagates()
     {
         var down = new InvalidOperationException("database down");
         var syncValidator = ValidatorWith<Order>(v => v.RuleFor(o => o.Customer).Must(_ => throw down));
 
-        Assert.Same(down, Assert.Throws<InvalidOperationException>(() => syncValidator.ValidateToResult(ValidOrder)));
-        Assert.Same(down, await Assert.ThrowsAsync<InvalidOperationException>(
+        Assert.AreSame(down, Assert.ThrowsException<InvalidOperationException>(() => syncValidator.ValidateToResult(ValidOrder)));
+        Assert.AreSame(down, await Assert.ThrowsExceptionAsync<InvalidOperationException>(
             () => AsyncValidator(_ => throw down).ValidateToResultAsync(ValidOrder)));
     }
 }

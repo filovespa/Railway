@@ -6,7 +6,7 @@ using Railway.AspNetCore;
 using Railway.Core;
 using Railway.Http;
 using Railway.Validation;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.Http.Tests;
 
@@ -19,55 +19,55 @@ public class AspNetCoreRoundTripTests
 
     private static readonly IServiceProvider Services = new ServiceCollection().AddLogging().BuildServiceProvider();
 
-    [Fact]
+    [TestMethod]
     public async Task Success_RoundTrips()
     {
         var member = new Member(1, "Zoë");
 
-        Assert.Equal(member, (await Send(Result.Success(member).ToHttpResult()).ReadResultAsync<Member>()).Value);
-        Assert.True((await Send(Result.Success(Unit.Value).ToHttpResult()).ReadResultAsync<Unit>()).IsSuccess);
+        Assert.AreEqual(member, (await Send(Result.Success(member).ToHttpResult()).ReadResultAsync<Member>()).Value);
+        Assert.IsTrue((await Send(Result.Success(Unit.Value).ToHttpResult()).ReadResultAsync<Unit>()).IsSuccess);
     }
 
-    [Theory]
-    [InlineData(ErrorType.Failure)]
-    [InlineData(ErrorType.Validation)]
-    [InlineData(ErrorType.Unauthorized)]
-    [InlineData(ErrorType.Forbidden)]
-    [InlineData(ErrorType.NotFound)]
-    [InlineData(ErrorType.Conflict)]
+        [TestMethod]
+        [DataRow(ErrorType.Failure)]
+    [DataRow(ErrorType.Validation)]
+    [DataRow(ErrorType.Unauthorized)]
+    [DataRow(ErrorType.Forbidden)]
+    [DataRow(ErrorType.NotFound)]
+    [DataRow(ErrorType.Conflict)]
     public async Task Error_RoundTripsUnchanged(ErrorType type)
     {
         foreach (var error in new[] { new Error("X.Code", "però <b>", type), new Error("X.Code", "m", type, "email") })
-            Assert.Equal(error, (await Send(Result.Failure<Member>(error).ToHttpResult()).ReadResultAsync<Member>()).Error);
+            Assert.AreEqual(error, (await Send(Result.Failure<Member>(error).ToHttpResult()).ReadResultAsync<Member>()).Error);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task UnexpectedError_KeepsCode_ButNotHiddenMessage()
     {
         var response = Send(Result.Failure<Member>(Error.Unexpected("Db.Down", "secret host")).ToHttpResult());
 
         var error = (await response.ReadResultAsync<Member>()).Error;
 
-        Assert.Equal(("Db.Down", ErrorType.Unexpected), (error.Code, error.Type));
-        Assert.NotEmpty(error.Message);
-        Assert.DoesNotContain("secret", error.Message);
+        Assert.AreEqual(("Db.Down", ErrorType.Unexpected), (error.Code, error.Type));
+        Assert.IsFalse(string.IsNullOrEmpty(error.Message));
+        Assert.IsFalse(error.Message.Contains("secret", StringComparison.Ordinal));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task UninitializedResult_HasCodeOfStatus() =>
-        Assert.Equal("Http.500", (await Send(default(Result<Member>).ToHttpResult()).ReadResultAsync<Member>()).Error.Code);
+        Assert.AreEqual("Http.500", (await Send(default(Result<Member>).ToHttpResult()).ReadResultAsync<Member>()).Error.Code);
 
-    [Fact]
+    [TestMethod]
     public async Task CustomError_ComesBackAsPlainError()
     {
         var response = Send(Result.Failure<Member>(new InsufficientFunds(5)).ToHttpResult());
 
-        Assert.Equal(
+        Assert.AreEqual(
             Error.Failure("Funds.Insufficient", "Saldo insufficiente"),
             (await response.ReadResultAsync<Member>()).Error);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ValidationErrors_KeepFieldsAndMessages()
     {
         var sent = ValidationResult<Member>.Failure(
@@ -80,23 +80,23 @@ public class AspNetCoreRoundTripTests
         var all = await Send(sent.ToHttpResult()).ReadValidationResultAsync<Member>();
         var first = await Send(sent.ToHttpResult()).ReadResultAsync<Member>();
 
-        Assert.Equal(
+        Assert.AreEqual(
             [
                 Error.Validation("Http.400", "empty", "email"),
                 Error.Validation("Http.400", "format", "email"),
                 Error.Validation("Http.400", "terms", "Terms"),
             ],
             all.Errors);
-        Assert.Equal(all.Errors[0], first.Error);
+        Assert.AreEqual(all.Errors[0], first.Error);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ValidationWithConflict_ComesBackAsConflict()
     {
         var conflict = Error.Conflict("Email.Taken", "taken");
         var sent = ValidationResult<Member>.Failure([Error.Validation("Email.Format", "format"), conflict]);
 
-        Assert.Equal([conflict], (await Send(sent.ToHttpResult()).ReadValidationResultAsync<Member>()).Errors);
+        Assert.AreEqual([conflict], (await Send(sent.ToHttpResult()).ReadValidationResultAsync<Member>()).Errors);
     }
 
     private static Task<HttpResponseMessage> Send(IResult result) =>

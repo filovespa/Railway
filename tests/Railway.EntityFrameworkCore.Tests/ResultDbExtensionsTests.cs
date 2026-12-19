@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Railway.Core;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.EntityFrameworkCore.Tests;
 
@@ -39,7 +39,7 @@ public sealed class ResultDbExtensionsTests : IDisposable
 
     // ---- FirstOrErrorAsync ----
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_NoRow_ReturnsSameErrorInstance()
     {
         using var db = NewDb();
@@ -47,20 +47,20 @@ public sealed class ResultDbExtensionsTests : IDisposable
 
         var result = await db.Members.Where(m => m.Id == 99).FirstOrErrorAsync(custom);
 
-        Assert.Same(custom, result.Error);
+        Assert.AreSame(custom, result.Error);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_SeveralRows_ReturnsFirstInQueryOrder()
     {
         using var db = NewDb();
 
         var result = await db.Members.OrderByDescending(m => m.Id).FirstOrErrorAsync(NotFound);
 
-        Assert.Equal(2, result.Value.Id);
+        Assert.AreEqual(2, result.Value.Id);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_Entity_StaysTrackedWithItsIncludes()
     {
         using var db = NewDb();
@@ -69,22 +69,22 @@ public sealed class ResultDbExtensionsTests : IDisposable
         member.Age = 37;
         await db.SaveChangesAsync();
 
-        Assert.Equal(10, Assert.Single(member.Cards).Id);
+        Assert.AreEqual(10, TestAssert.Single(member.Cards).Id);
         using var other = NewDb();
-        Assert.Equal(37, (await other.Members.SingleAsync(m => m.Id == 1)).Age);
+        Assert.AreEqual(37, (await other.Members.SingleAsync(m => m.Id == 1)).Age);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_AsNoTracking_IsRespected()
     {
         using var db = NewDb();
 
         await db.Members.AsNoTracking().Where(m => m.Id == 1).FirstOrErrorAsync(NotFound);
 
-        Assert.Empty(db.ChangeTracker.Entries());
+        Assert.AreEqual(0, db.ChangeTracker.Entries().Count());
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_ValueType_DistinguishesZeroFromNoRow()
     {
         using var db = NewDb();
@@ -92,11 +92,11 @@ public sealed class ResultDbExtensionsTests : IDisposable
         var zero = await db.Members.Where(m => m.Id == 1).Select(m => m.Age).FirstOrErrorAsync(NotFound);
         var missing = await db.Members.Where(m => m.Id == 99).Select(m => m.Age).FirstOrErrorAsync(NotFound);
 
-        Assert.Equal(Result.Success(0), zero);
-        Assert.Equal(Result.Failure<int>(NotFound), missing);
+        Assert.AreEqual(Result.Success(0), zero);
+        Assert.AreEqual(Result.Failure<int>(NotFound), missing);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_NullProjection_IsSuccessHoldingNull()
     {
         using var db = NewDb();
@@ -107,13 +107,13 @@ public sealed class ResultDbExtensionsTests : IDisposable
         var navigation = await ada.Select(m => m.Sponsor).FirstOrErrorAsync(NotFound);
         var excluded = await ada.Select(m => m.Nickname).Where(n => n != null).FirstOrErrorAsync(NotFound);
 
-        Assert.Null(column.Value);
-        Assert.Null(nullableValue.Value);
-        Assert.Null(navigation.Value);
-        Assert.Equal(NotFound, excluded.Error);
+        Assert.IsNull(column.Value);
+        Assert.IsNull(nullableValue.Value);
+        Assert.IsNull(navigation.Value);
+        Assert.AreEqual(NotFound, excluded.Error);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_ReadsOnlyOneRow()
     {
         var commands = new CommandLog();
@@ -121,48 +121,48 @@ public sealed class ResultDbExtensionsTests : IDisposable
 
         await db.Members.Where(m => m.Id > 0).FirstOrErrorAsync(NotFound);
 
-        Assert.Contains("LIMIT 1", Assert.Single(commands.Texts));
+        StringAssert.Contains("LIMIT 1", TestAssert.Single(commands.Texts));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_DatabaseErrors_Propagate()
     {
         using var db = NewDb();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() =>
             db.Members.Where(m => NotTranslatable(m.Email)).FirstOrErrorAsync(NotFound));
 
         db.Database.ExecuteSqlRaw("DROP TABLE Cards");
-        await Assert.ThrowsAsync<SqliteException>(() =>
+        await Assert.ThrowsExceptionAsync<SqliteException>(() =>
             db.Set<Card>().Where(c => c.Id == 10).FirstOrErrorAsync(NotFound));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task FirstOrErrorAsync_Canceled_Throws()
     {
         using var db = NewDb();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
             db.Members.Where(m => m.Id == 1).FirstOrErrorAsync(NotFound, Canceled));
     }
 
     // ---- SaveChangesResultAsync ----
 
-    [Fact]
+    [TestMethod]
     public async Task SaveChangesResultAsync_ReturnsRowsWritten()
     {
         using var db = NewDb();
-        Assert.Equal(0, (await db.SaveChangesResultAsync()).Value);
+        Assert.AreEqual(0, (await db.SaveChangesResultAsync()).Value);
 
         db.Add(new Member { Id = 3, Email = "c@x.it" });
         db.Add(new Member { Id = 4, Email = "d@x.it" });
 
-        Assert.Equal(2, (await db.SaveChangesResultAsync()).Value);
+        Assert.AreEqual(2, (await db.SaveChangesResultAsync()).Value);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+        [TestMethod]
+        [DataRow(false)]
+    [DataRow(true)]
     public async Task SaveChangesResultAsync_RowChangedOrDeletedMeanwhile_IsConflict(bool deleted)
     {
         using var first = NewDb();
@@ -178,13 +178,13 @@ public sealed class ResultDbExtensionsTests : IDisposable
 
         var error = (await first.SaveChangesResultAsync()).Error;
 
-        Assert.Equal((ErrorType.Conflict, "Db.Concurrency"), (error.Type, error.Code));
-        var exception = Assert.IsType<DbUpdateConcurrencyException>(Assert.IsType<ExceptionError>(error).Exception);
-        Assert.Same(mine, Assert.Single(exception.Entries).Entity);
-        Assert.NotEqual(exception.Message, error.Message);
+        Assert.AreEqual((ErrorType.Conflict, "Db.Concurrency"), (error.Type, error.Code));
+        var exception = TestAssert.IsType<DbUpdateConcurrencyException>(TestAssert.IsType<ExceptionError>(error).Exception);
+        Assert.AreSame(mine, TestAssert.Single(exception.Entries).Entity);
+        Assert.AreNotEqual(exception.Message, error.Message);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task SaveChangesResultAsync_UniqueViolation_IsExceptionErrorThatMapErrorCanRefine()
     {
         using var db = NewDb();
@@ -196,33 +196,33 @@ public sealed class ResultDbExtensionsTests : IDisposable
                 ? Error.Conflict("Member.EmailTaken", "Email già registrata")
                 : e);
 
-        Assert.Equal(("Exception", ErrorType.Unexpected), (result.Error.Code, result.Error.Type));
-        Assert.Equal("Member.EmailTaken", mapped.Error.Code);
+        Assert.AreEqual(("Exception", ErrorType.Unexpected), (result.Error.Code, result.Error.Type));
+        Assert.AreEqual("Member.EmailTaken", mapped.Error.Code);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task SaveChangesResultAsync_CanceledBeforeStart_ThrowsAndWritesNothing()
     {
         using var db = NewDb();
         db.Add(new Member { Id = 3, Email = "c@x.it" });
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.SaveChangesResultAsync(Canceled));
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => db.SaveChangesResultAsync(Canceled));
 
         using var other = NewDb();
-        Assert.Equal(2, await other.Members.CountAsync());
+        Assert.AreEqual(2, await other.Members.CountAsync());
     }
 
-    [Fact]
+    [TestMethod]
     public async Task SaveChangesResultAsync_ProviderReportsCancellationWithOwnException_StillThrowsCancellation()
     {
         using var source = new CancellationTokenSource();
         using var db = NewDb(new CancelLikeSqlServer(source));
         db.Add(new Member { Id = 3, Email = "c@x.it" });
 
-        var exception = await Assert.ThrowsAsync<OperationCanceledException>(() => db.SaveChangesResultAsync(source.Token));
+        var exception = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => db.SaveChangesResultAsync(source.Token));
 
-        Assert.Equal(source.Token, exception.CancellationToken);
-        Assert.IsType<DbUpdateException>(exception.InnerException);
+        Assert.AreEqual(source.Token, exception.CancellationToken);
+        TestAssert.IsType<DbUpdateException>(exception.InnerException);
     }
 
     private static bool NotTranslatable(string email) => email.Length > 3;

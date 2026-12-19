@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Railway.AspNetCore;
 using Railway.Core;
 using Railway.Validation;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.AspNetCore.Tests;
 
@@ -16,50 +16,50 @@ public class ResultHttpExtensionsTests
 {
     private static readonly IServiceProvider Services = BuildServices();
 
-    [Fact]
+    [TestMethod]
     public void Success_MapsTo_Ok() =>
-        Assert.Equal(42, Assert.IsType<Ok<int>>(Result<int>.Success(42).ToHttpResult()).Value);
+        Assert.AreEqual(42, TestAssert.IsType<Ok<int>>(Result<int>.Success(42).ToHttpResult()).Value);
 
-    [Theory]
-    [InlineData(ErrorType.Failure, 422)]
-    [InlineData(ErrorType.Validation, 400)]
-    [InlineData(ErrorType.Unauthorized, 401)]
-    [InlineData(ErrorType.Forbidden, 403)]
-    [InlineData(ErrorType.NotFound, 404)]
-    [InlineData(ErrorType.Conflict, 409)]
-    [InlineData(ErrorType.Unexpected, 500)]
+        [TestMethod]
+        [DataRow(ErrorType.Failure, 422)]
+    [DataRow(ErrorType.Validation, 400)]
+    [DataRow(ErrorType.Unauthorized, 401)]
+    [DataRow(ErrorType.Forbidden, 403)]
+    [DataRow(ErrorType.NotFound, 404)]
+    [DataRow(ErrorType.Conflict, 409)]
+    [DataRow(ErrorType.Unexpected, 500)]
     public async Task Error_MapsTypeToStatus_WithCodeAndStandardTitle(ErrorType type, int status)
     {
         foreach (var (actual, body) in await Run(Result<int>.Failure(new Error("X.Code", "the message", type))))
         {
-            Assert.Equal(status, actual);
-            Assert.Equal("X.Code", body.GetProperty("code").GetString());
-            Assert.NotEqual("X.Code", body.GetProperty("title").GetString());
-            Assert.Equal(type != ErrorType.Unexpected, body.GetRawText().Contains("the message"));
+            Assert.AreEqual(status, actual);
+            Assert.AreEqual("X.Code", body.GetProperty("code").GetString());
+            Assert.AreNotEqual("X.Code", body.GetProperty("title").GetString());
+            Assert.AreEqual(type != ErrorType.Unexpected, body.GetRawText().Contains("the message"));
         }
     }
 
-    [Fact]
+    [TestMethod]
     public async Task UnitSuccess_MapsTo_204()
     {
         foreach (var (status, _) in await Run(Result<Unit>.Success(Unit.Value)))
-            Assert.Equal(204, status);
+            Assert.AreEqual(204, status);
 
         foreach (var (status, _) in await Run(ValidationResult<Unit>.Success(Unit.Value)))
-            Assert.Equal(204, status);
+            Assert.AreEqual(204, status);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ValidationSuccess_MapsTo_200()
     {
         foreach (var (status, body) in await Run(ValidationResult<int>.Success(42)))
         {
-            Assert.Equal(200, status);
-            Assert.Equal(42, body.GetInt32());
+            Assert.AreEqual(200, status);
+            Assert.AreEqual(42, body.GetInt32());
         }
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ValidationErrors_AreKeyedByField_OrCodeWhenMissing()
     {
         var result = ValidationResult<int>.Failure(
@@ -71,14 +71,14 @@ public class ResultHttpExtensionsTests
 
         foreach (var (status, body) in await Run(result))
         {
-            Assert.Equal(400, status);
+            Assert.AreEqual(400, status);
             var errors = body.GetProperty("errors");
-            Assert.Equal(["empty", "format"], errors.GetProperty("email").EnumerateArray().Select(e => e.GetString()));
-            Assert.Equal("terms", errors.GetProperty("Terms")[0].GetString());
+            Assert.AreEqual(["empty", "format"], errors.GetProperty("email").EnumerateArray().Select(e => e.GetString()));
+            Assert.AreEqual("terms", errors.GetProperty("Terms")[0].GetString());
         }
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ValidationResult_WithConflict_MapsTo_409()
     {
         var result = ValidationResult<int>.Failure(
@@ -86,34 +86,34 @@ public class ResultHttpExtensionsTests
 
         foreach (var (status, body) in await Run(result))
         {
-            Assert.Equal(409, status);
-            Assert.Equal("Email.Taken", body.GetProperty("code").GetString());
+            Assert.AreEqual(409, status);
+            Assert.AreEqual("Email.Taken", body.GetProperty("code").GetString());
         }
     }
 
-    [Fact]
+    [TestMethod]
     public async Task DefaultResults_MapTo_500()
     {
         foreach (var (status, _) in await Run(default(Result<int>)))
-            Assert.Equal(500, status);
+            Assert.AreEqual(500, status);
 
         foreach (var (status, _) in await Run(default(ValidationResult<int>)))
-            Assert.Equal(500, status);
+            Assert.AreEqual(500, status);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task SingleError_ExposesFieldOnlyWhenPresent()
     {
         var error = Error.Conflict("Email.Taken", "taken");
 
         foreach (var (_, body) in await Run(Result.Failure<int>(error with { Field = "email" })))
-            Assert.Equal("email", body.GetProperty("field").GetString());
+            Assert.AreEqual("email", body.GetProperty("field").GetString());
 
         foreach (var (_, body) in await Run(Result.Failure<int>(error)))
-            Assert.False(body.TryGetProperty("field", out _));
+            Assert.IsFalse(body.TryGetProperty("field", out _));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ValidationErrors_AreIdenticalInMinimalApiAndMvc()
     {
         var errors = Enumerable.Range(0, 250).Select(i => Error.Validation("X", "m", $"field{i}"))
@@ -124,20 +124,20 @@ public class ResultHttpExtensionsTests
 
         var responses = await Run(ValidationResult<int>.Failure(errors));
 
-        Assert.Equal(253, responses[0].Body.GetProperty("errors").EnumerateObject().Count());
+        Assert.AreEqual(253, responses[0].Body.GetProperty("errors").EnumerateObject().Count());
         foreach (var property in new[] { "type", "title", "status", "errors" })
-            Assert.Equal(responses[0].Body.GetProperty(property).GetRawText(), responses[1].Body.GetProperty(property).GetRawText());
-        Assert.True(responses[1].Body.TryGetProperty("traceId", out _));
+            Assert.AreEqual(responses[0].Body.GetProperty(property).GetRawText(), responses[1].Body.GetProperty(property).GetRawText());
+        Assert.IsTrue(responses[1].Body.TryGetProperty("traceId", out _));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task String_IsJsonInMinimalApiAndMvc()
     {
         foreach (var (status, body) in await Run(Result.Success("hello")))
-            Assert.Equal((200, "hello"), (status, body.GetString()));
+            Assert.AreEqual((200, "hello"), (status, body.GetString()));
     }
 
-    [Fact]
+    [TestMethod]
     public void ToActionResult_IgnoresExistingModelState()
     {
         var controller = new TestController();
@@ -145,9 +145,9 @@ public class ResultHttpExtensionsTests
 
         var response = ValidationResult<int>.Failure(Error.Validation("X", "x")).ToActionResult(controller);
 
-        var problem = Assert.IsType<ValidationProblemDetails>(Assert.IsType<BadRequestObjectResult>(response).Value);
-        Assert.Equal(["X"], problem.Errors.Keys);
-        Assert.Equal(400, problem.Status);
+        var problem = TestAssert.IsType<ValidationProblemDetails>(TestAssert.IsType<BadRequestObjectResult>(response).Value);
+        Assert.AreEqual(["X"], problem.Errors.Keys);
+        Assert.AreEqual(400, problem.Status);
     }
 
     private static Task<(int Status, JsonElement Body)[]> Run<T>(Result<T> result) =>
