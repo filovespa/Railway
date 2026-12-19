@@ -31,12 +31,10 @@ Directory.Build.props        -> versioning, nullable enable, LangVersion condivi
 
 Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo** (Core può restare a v1.x stabile mentre AspNetCore itera più velocemente).
 
-## 3. Multi-targeting
+## 3. Target
 
-- `Railway.Core`, `Railway.Validation`: `netstandard2.1;net10.0`.
-- `Railway.AspNetCore`: solo `net10.0` — ASP.NET Core è uno shared framework solo-.NET dalla 3.0, chi lo consuma è già su un target moderno.
-- Feature moderne dietro `#if NET10_0_OR_GREATER` dove servono (es. `params ReadOnlySpan<T>` per gli overload di `Combine`).
-- `Result<T>` come **readonly struct** in entrambi i TFM: zero allocazioni heap nel percorso di successo.
+- Tutti i moduli: solo `net10.0`.
+- `Result<T>` come **readonly struct**: zero allocazioni heap nel percorso di successo.
 
 ## 4. Railway.Core — API surface
 

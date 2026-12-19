@@ -6,12 +6,6 @@
     <Description>Integrazione ASP.NET Core per Railway: mappa Result&lt;T&gt; / ValidationResult&lt;T&gt; su IResult (Minimal API) e IActionResult (MVC), usando ProblemDetails (RFC 7807).</Description>
   </PropertyGroup>
 
-  <!--
-    ASP.NET Core è distribuito come shared framework solo-.NET (non netstandard) dalla 3.0 in poi,
-    quindi questo pacchetto punta intenzionalmente solo a net10.0, a differenza di
-    Railway.Core/Railway.Validation. Chi consuma questo pacchetto è già un'app ASP.NET Core,
-    quindi è comunque su un target net moderno.
-  -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
