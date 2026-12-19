@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="README.md" />
+    <File Path="docs/DESIGN.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Railway.Core/Railway.Core.csproj" />
+    <Project Path="src/Railway.Validation/Railway.Validation.csproj" />
+    <Project Path="src/Railway.AspNetCore/Railway.AspNetCore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Railway.Core.Tests/Railway.Core.Tests.csproj" />
+    <Project Path="tests/Railway.Validation.Tests/Railway.Validation.Tests.csproj" />
+    <Project Path="tests/Railway.AspNetCore.Tests/Railway.AspNetCore.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Railway.Sample.WebApi/Railway.Sample.WebApi.csproj" />
+  </Folder>
+</Solution>
