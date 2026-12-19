@@ -1,0 +1,115 @@
+using Xunit;
+
+namespace Railway.Core.Tests;
+
+/// <summary>Ogni operatore async, da Result e da Task, con funzione sincrona e asincrona.</summary>
+public class ResultAsyncTests
+{
+    private static readonly Error Boom = Error.Failure("Boom", "boom");
+    private static readonly Error Other = Error.Conflict("Other", "other");
+
+    private static Result<int> Ok => Result.Success(5);
+    private static Result<int> Failed => Result.Failure<int>(Boom);
+    private static Task<Result<int>> OkTask => Task.FromResult(Ok);
+    private static Task<Result<int>> FailedTask => Task.FromResult(Failed);
+
+    private static async Task<T> Later<T>(T value)
+    {
+        await Task.Yield();
+        return value;
+    }
+
+    [Fact]
+    public void Success_InfersInterfaceType()
+    {
+        IReadOnlyList<int> items = [1, 2];
+
+        Result<IReadOnlyList<int>> result = Result.Success(items);
+
+        Assert.Same(items, result.Value);
+    }
+
+    [Fact]
+    public async Task EnsureAsync_ChecksPredicate()
+    {
+        Assert.Equal(5, (await Ok.EnsureAsync(x => Later(x == 5), Other)).Value);
+        Assert.Equal(Other, (await Ok.EnsureAsync(x => Later(x != 5), Other)).Error);
+        Assert.Equal(Other, (await OkTask.EnsureAsync(x => x != 5, Other)).Error);
+        Assert.Equal(Other, (await OkTask.EnsureAsync(async x => await Later(x != 5), Other)).Error);
+        Assert.Equal(Boom, (await Failed.EnsureAsync(_ => Later(false), Other)).Error);
+        Assert.Equal(Boom, (await FailedTask.EnsureAsync(_ => Later(false), Other)).Error);
+    }
+
+    [Fact]
+    public async Task MapAsync_TransformsValue()
+    {
+        Result<string> fromResult = await Ok.MapAsync(x => Later($"{x}"));
+        Result<string> fromTask = await OkTask.MapAsync(x => $"{x}");
+        Result<string> fromTaskAsync = await OkTask.MapAsync(async x => await Later($"{x}"));
+
+        Assert.Equal(["5", "5", "5"], new[] { fromResult.Value, fromTask.Value, fromTaskAsync.Value });
+        Assert.Equal(Boom, (await Failed.MapAsync(x => Later($"{x}"))).Error);
+        Assert.Equal(Boom, (await FailedTask.MapAsync(x => Later($"{x}"))).Error);
+    }
+
+    [Fact]
+    public async Task BindAsync_ChainsNextResult()
+    {
+        Assert.Equal(6, (await Ok.BindAsync(x => Later(Result.Success(x + 1)))).Value);
+        Assert.Equal(6, (await OkTask.BindAsync(x => Result.Success(x + 1))).Value);
+        Assert.Equal(6, (await OkTask.BindAsync(async x => await Later(Result.Success(x + 1)))).Value);
+        Assert.Equal(Boom, (await Failed.BindAsync(x => Later(Result.Success(x)))).Error);
+        Assert.Equal(Boom, (await FailedTask.BindAsync(x => Result.Success(x))).Error);
+    }
+
+    [Fact]
+    public async Task TapAsync_RunsOnlyOnSuccess()
+    {
+        var seen = new List<int>();
+
+        await OkTask.TapAsync(x => seen.Add(x));
+        await OkTask.TapAsync(async x => { await Task.Yield(); seen.Add(x); });
+        await FailedTask.TapAsync(x => seen.Add(x));
+        await FailedTask.TapAsync(async x => { await Task.Yield(); seen.Add(x); });
+
+        Assert.Equal([5, 5], seen);
+    }
+
+    [Fact]
+    public async Task TapErrorAsync_RunsOnlyOnFailure()
+    {
+        var seen = new List<Error>();
+
+        await FailedTask.TapErrorAsync(e => seen.Add(e));
+        await FailedTask.TapErrorAsync(async e => { await Task.Yield(); seen.Add(e); });
+        await OkTask.TapErrorAsync(e => seen.Add(e));
+        await OkTask.TapErrorAsync(async e => { await Task.Yield(); seen.Add(e); });
+
+        Assert.Equal([Boom, Boom], seen);
+    }
+
+    [Fact]
+    public async Task MapErrorAsync_TransformsOnlyFailures()
+    {
+        Assert.Equal(Other, (await Failed.MapErrorAsync(_ => Later(Other))).Error);
+        Assert.Equal(Other, (await FailedTask.MapErrorAsync(_ => Other)).Error);
+        Assert.Equal(Other, (await FailedTask.MapErrorAsync(async _ => await Later(Other))).Error);
+        Assert.Equal(5, (await Ok.MapErrorAsync(_ => Later(Other))).Value);
+        Assert.Equal(5, (await OkTask.MapErrorAsync(_ => Other)).Value);
+    }
+
+    [Fact]
+    public async Task MatchAsync_AwaitsChosenBranch()
+    {
+        string fromResult = await Ok.MatchAsync(x => Later($"{x}"), e => Later(e.Code));
+        string fromFailure = await Failed.MatchAsync(x => Later($"{x}"), e => Later(e.Code));
+        string fromTask = await OkTask.MatchAsync(async x => await Later($"{x}"), async e => await Later(e.Code));
+
+        Assert.Equal(["5", "Boom", "5"], new[] { fromResult, fromFailure, fromTask });
+    }
+
+    [Fact]
+    public async Task Exception_InAsyncStep_ReachesCaller() =>
+        await Assert.ThrowsAsync<FormatException>(() =>
+            OkTask.TapAsync(async _ => { await Task.Yield(); throw new FormatException(); }));
+}

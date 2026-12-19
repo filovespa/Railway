@@ -50,3 +50,13 @@ public readonly struct Result<T>
     public static implicit operator Result<T>(T value) => Success(value);
     public static implicit operator Result<T>(Error error) => Failure(error);
 }
+
+/// <summary>
+/// Factory con tipo inferito: <c>Result.Success(x)</c>. Serve anche quando <c>x</c> è di tipo
+/// interfaccia, caso in cui C# non applica la conversione implicita.
+/// </summary>
+public static class Result
+{
+    public static Result<T> Success<T>(T value) => Result<T>.Success(value);
+    public static Result<T> Failure<T>(Error error) => Result<T>.Failure(error);
+}

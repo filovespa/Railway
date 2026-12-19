@@ -39,8 +39,8 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 ## 4. Railway.Core — API surface
 
 - `Error` (`record` estendibile: `Code`, `Message`, `Type`, `Field` opzionale) con factory `Failure`/`Validation`/`NotFound`/`Conflict`/`Unauthorized`/`Forbidden`/`Unexpected`. Si deriva per aggiungere dati: `record InsufficientFunds(decimal Missing) : Error(...)`. Alloca solo sul fallimento.
-- `Result<T>`: `IsSuccess`, `IsFailure`, `Value` (lancia se fallito), `Error` (lancia se riuscito), `Success`, `Failure`, conversioni implicite da `T` e da `Error`.
-- Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più gli overload `…Async` su `Task<Result<T>>`. `TapAsync`/`TapErrorAsync` partono anche da `Result<T>`; `Tap`/`TapError` con lambda async non compilano.
+- `Result<T>`: `IsSuccess`, `IsFailure`, `Value` (lancia se fallito), `Error` (lancia se riuscito), `Success`, `Failure`, conversioni implicite da `T` e da `Error`. `Result.Success(x)`/`Result.Failure<T>(error)` con tipo inferito, anche per le interfacce.
+- Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più le versioni `…Async`: da `Result<T>` con funzione asincrona, da `Task<Result<T>>` con funzione sincrona o asincrona. `Tap`/`TapError` con lambda async non compilano.
 - `Maybe<T>` (`Some`/`None`/`FromNullable`) con `ToResult(Error)`, `Map`, `Where`. `Some(null)` lancia; `Map` che ritorna null dà `None`.
 - `Unit` per i `Result` senza valore.
 
