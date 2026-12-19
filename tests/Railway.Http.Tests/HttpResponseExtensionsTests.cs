@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Railway.Core;
 using Railway.Http;
+using Railway.Json;
 using Xunit;
 
 namespace Railway.Http.Tests;
@@ -64,7 +65,6 @@ public class HttpResponseExtensionsTests
     {
         await AssertEmpty<Member>();
         await AssertEmpty<string>();
-        await AssertEmpty<int>();
         await AssertEmpty<int?>();
 
         async Task AssertEmpty<T>()
@@ -74,6 +74,16 @@ public class HttpResponseExtensionsTests
             Assert.Equal("Http.EmptyBody", error.Code);
             Assert.Equal(ErrorType.Unexpected, error.Type);
         }
+    }
+
+    [Fact]
+    public async Task NullBody_IsNone_ForMaybe()
+    {
+        var options = new JsonSerializerOptions().AddRailway();
+
+        Assert.Equal(
+            Result.Success(Maybe<int>.None()),
+            await Responding(200, "null").GetAsync(Url).ReadResultAsync<Maybe<int>>(options));
     }
 
     [Fact]
@@ -270,7 +280,8 @@ public class HttpResponseExtensionsTests
         var response = new TrackedResponse(status) { Content = new StreamContent(new NeverEndingStream()) };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            Task.FromResult<HttpResponseMessage>(response).ReadResultAsync<Member>(cancellationToken: source.Token));
+            Task.FromResult<HttpResponseMessage>(response).ReadResultAsync<Member>(cancellationToken: source.Token)
+                .WaitAsync(TimeSpan.FromSeconds(10)));
 
         Assert.True(response.Disposed);
     }

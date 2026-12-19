@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Railway.Http\Railway.Http.csproj" />
     <ProjectReference Include="..\..\src\Railway.AspNetCore\Railway.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Railway.Json\Railway.Json.csproj" />
   </ItemGroup>
 
 </Project>

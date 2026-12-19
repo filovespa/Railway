@@ -19,6 +19,8 @@ public static class RailwayJsonExtensions
     /// semplice <see cref="Error"/>.
     /// Il messaggio è scritto per intero anche per gli errori Unexpected, quindi può contenere dettagli interni:
     /// per le risposte HTTP usa ToHttpResult di Railway.AspNetCore.
+    /// Un Maybe dentro un Maybe perde la differenza tra Some(None) e None. ReferenceHandler non segue i riferimenti
+    /// attraverso Result e Maybe. Le opzioni Strict valgono per il valore, non per l'oggetto che lo contiene.
     /// </remarks>
     public static JsonSerializerOptions AddRailway(this JsonSerializerOptions options)
     {

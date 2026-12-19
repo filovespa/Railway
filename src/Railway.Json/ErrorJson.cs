@@ -4,11 +4,16 @@ using Railway.Core;
 
 namespace Railway.Json;
 
+// Generato in compilazione: gli errori funzionano anche nelle app senza reflection.
+[JsonSerializable(typeof(Error))]
+internal sealed partial class ErrorJsonContext : JsonSerializerContext;
+
 internal static class ErrorJson
 {
     /// <summary>Formato fisso dell'errore, indipendente dalle opzioni di chi chiama. Codice e messaggio sono obbligatori.</summary>
     public static readonly JsonSerializerOptions Options = new()
     {
+        TypeInfoResolver = ErrorJsonContext.Default,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         RespectNullableAnnotations = true,

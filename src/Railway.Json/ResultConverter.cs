@@ -45,6 +45,9 @@ internal sealed class ResultConverter<T> : JsonConverter<Result<T>>
 
     public override void Write(Utf8JsonWriter writer, Result<T> value, JsonSerializerOptions options)
     {
+        if (value is { IsFailure: true, Error: { Code: null } or { Message: null } })
+            throw new JsonException("An error without code or message could not be read back.");
+
         writer.WriteStartObject();
         writer.WriteBoolean("isSuccess", value.IsSuccess);
 
@@ -56,8 +59,8 @@ internal sealed class ResultConverter<T> : JsonConverter<Result<T>>
         else
         {
             writer.WritePropertyName("error");
-            // Il tipo esplicito esclude i dati degli errori derivati, es. l'eccezione di ExceptionError.
-            JsonSerializer.Serialize<Error>(writer, value.Error, ErrorJson.Options);
+            // Conta il tipo statico, Error: i dati degli errori derivati, es. l'eccezione, restano fuori.
+            JsonSerializer.Serialize(writer, value.Error, ErrorJson.Options);
         }
 
         writer.WriteEndObject();

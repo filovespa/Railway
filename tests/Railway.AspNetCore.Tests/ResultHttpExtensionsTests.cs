@@ -131,6 +131,13 @@ public class ResultHttpExtensionsTests
     }
 
     [Fact]
+    public async Task String_IsJsonInMinimalApiAndMvc()
+    {
+        foreach (var (status, body) in await Run(Result.Success("hello")))
+            Assert.Equal((200, "hello"), (status, body.GetString()));
+    }
+
+    [Fact]
     public void ToActionResult_IgnoresExistingModelState()
     {
         var controller = new TestController();

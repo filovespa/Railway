@@ -58,8 +58,13 @@ public static class ResultHttpExtensions
         return controller.ValidationProblem(problem);
     }
 
-    private static IActionResult ToSuccess<T>(T value, ControllerBase controller) =>
-        value is Unit ? controller.NoContent() : controller.Ok(value);
+    private static IActionResult ToSuccess<T>(T value, ControllerBase controller) => value switch
+    {
+        Unit => controller.NoContent(),
+        // Ok scriverebbe testo semplice, non JSON come nelle Minimal API.
+        string => new JsonResult(value),
+        _ => controller.Ok(value),
+    };
 
     private static IActionResult ToProblem(Error error, ControllerBase controller) =>
         controller.Problem(detail: DetailOf(error), statusCode: MapStatusCode(error.Type), extensions: ExtensionsOf(error));

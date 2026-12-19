@@ -191,6 +191,13 @@ public class ResultJsonTests
             JsonSerializer.Serialize(Result.Failure<int>(new Error("X", "x", (ErrorType)99)), Options));
 
     [Fact]
+    public void ErrorWithoutCodeOrMessage_ThrowsOnWrite()
+    {
+        foreach (var error in new[] { Error.Failure(null!, "x"), Error.Failure("X", null!) })
+            Assert.Throws<JsonException>(() => JsonSerializer.Serialize(Result.Failure<int>(error), Options));
+    }
+
+    [Fact]
     public async Task Stream_ReadInSmallBlocks_RoundTrips()
     {
         var options = new JsonSerializerOptions { DefaultBufferSize = 16 }.AddRailway();

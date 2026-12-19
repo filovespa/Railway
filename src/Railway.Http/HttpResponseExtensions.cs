@@ -24,11 +24,16 @@ public static class HttpResponseExtensions
 
     /// <summary>
     /// Legge il valore, o tutti gli errori. Con <see cref="Unit"/> basta uno status 2xx e il corpo è ignorato;
-    /// con un altro tipo, un corpo vuoto o <c>null</c> è il fallimento <c>Http.EmptyBody</c>.
+    /// con un altro tipo, un corpo vuoto o letto come <c>null</c> è il fallimento <c>Http.EmptyBody</c>.
     /// </summary>
+    /// <remarks>
+    /// Di più errori di validazione tornano messaggio e campo, ma non il codice, che Railway.AspNetCore non invia:
+    /// al suo posto c'è <c>Http.&lt;status&gt;</c>.
+    /// Per leggere un Maybe o un Result servono opzioni con AddRailway di Railway.Json: senza, un Maybe è sempre None.
+    /// </remarks>
     /// <param name="response">La richiesta in corso. La risposta viene sempre rilasciata.</param>
     /// <param name="options">Opzioni per il valore; se assenti, <see cref="JsonSerializerOptions.Web"/>.</param>
-    /// <param name="cancellationToken">Annulla la lettura del corpo; per annullare l'invio passalo anche alla richiesta.</param>
+    /// <param name="cancellationToken">Annulla la lettura del corpo, che con ResponseHeadersRead non rientra nel Timeout di HttpClient; per annullare l'invio passalo anche alla richiesta.</param>
     public static Task<ValidationResult<T>> ReadValidationResultAsync<T>(
         this Task<HttpResponseMessage> response,
         JsonSerializerOptions? options = null,
@@ -54,7 +59,7 @@ public static class HttpResponseExtensions
         // shortcut: il corpo passa da una stringa, usare lo stream se servono risposte di molti MB.
         var body = await message.Content.ReadAsStringAsync(cancellationToken);
 
-        if (body.Trim() is "" or "null"
+        if (string.IsNullOrWhiteSpace(body)
             || JsonSerializer.Deserialize<T>(body, options ?? JsonSerializerOptions.Web) is not { } value)
             return ValidationResult<T>.Failure(Error.Unexpected("Http.EmptyBody", "The response body is empty or null."));
 
