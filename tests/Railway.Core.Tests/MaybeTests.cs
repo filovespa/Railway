@@ -92,4 +92,12 @@ public class MaybeTests
         Assert.Equal("Some(5)", Maybe<int>.Some(5).ToString());
         Assert.Equal("None", Maybe<int>.None().ToString());
     }
+
+    [Fact]
+    public void ToResult_And_Map_KeepValue()
+    {
+        Assert.Equal(Result.Success(5), Maybe<int>.Some(5).ToResult(Error.NotFound("X", "x")));
+        Assert.Equal(Maybe<string>.Some("5"), Maybe<int>.Some(5).Map(x => $"{x}"));
+        Assert.Equal(Maybe<string>.None(), Maybe<int>.None().Map(x => $"{x}"));
+    }
 }

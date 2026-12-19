@@ -135,4 +135,58 @@ public class ResultAsyncTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             Result.TryAsync(() => Task.Delay(1, new CancellationToken(canceled: true))));
     }
+
+    /// <summary>Simula il thread UI: ogni continuazione che vi ritorna vede questo contesto come corrente.</summary>
+    private sealed class UiContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) =>
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                SetSynchronizationContext(this);
+                d(state);
+            });
+    }
+
+    [Fact]
+    public async Task Callbacks_StayInCallerContext()
+    {
+        var ui = new UiContext();
+        SynchronizationContext.SetSynchronizationContext(ui);
+        var outside = new List<string>();
+
+        T Seen<T>(string step, T value)
+        {
+            if (SynchronizationContext.Current != ui)
+                outside.Add(step);
+
+            return value;
+        }
+
+        async Task<T> SeenLater<T>(string step, T value)
+        {
+            Seen(step, value);
+            await Task.Delay(1).ConfigureAwait(false);
+            return value;
+        }
+
+        await SeenLater("start", Ok)
+            .EnsureAsync(_ => Seen("Ensure", true), Other)
+            .EnsureAsync(_ => SeenLater("Ensure async", true), Other)
+            .MapAsync(x => Seen("Map", x))
+            .MapAsync(x => SeenLater("Map async", x))
+            .BindAsync(x => Seen("Bind", Result.Success(x)))
+            .BindAsync(x => SeenLater("Bind async", Result.Success(x)))
+            .TapAsync(x => { Seen("Tap", x); })
+            .TapAsync(x => (Task)SeenLater("Tap async", x))
+            .MatchAsync(x => SeenLater("Match async", x), _ => SeenLater("Match async", 0));
+        await SeenLater("start", Ok)
+            .EnsureAsync(_ => SeenLater("Ensure factory", false), _ => Seen("Ensure factory", Other))
+            .MapErrorAsync(e => Seen("MapError", e))
+            .MapErrorAsync(e => SeenLater("MapError async", e))
+            .TapErrorAsync(e => { Seen("TapError", e); })
+            .TapErrorAsync(e => (Task)SeenLater("TapError async", e))
+            .MatchAsync(x => Seen("Match", x), _ => Seen("Match", 0));
+
+        Assert.Empty(outside);
+    }
 }

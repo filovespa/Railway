@@ -101,6 +101,48 @@ public class ResultHttpExtensionsTests
             Assert.Equal(500, status);
     }
 
+    [Fact]
+    public async Task SingleError_ExposesFieldOnlyWhenPresent()
+    {
+        var error = Error.Conflict("Email.Taken", "taken");
+
+        foreach (var (_, body) in await Run(Result.Failure<int>(error with { Field = "email" })))
+            Assert.Equal("email", body.GetProperty("field").GetString());
+
+        foreach (var (_, body) in await Run(Result.Failure<int>(error)))
+            Assert.False(body.TryGetProperty("field", out _));
+    }
+
+    [Fact]
+    public async Task ValidationErrors_AreIdenticalInMinimalApiAndMvc()
+    {
+        var errors = Enumerable.Range(0, 250).Select(i => Error.Validation("X", "m", $"field{i}"))
+            .Append(Error.Validation("X", "lower", "email"))
+            .Append(Error.Validation("X", "upper", "Email"))
+            .Append(Error.Validation("X", "", "empty"))
+            .ToArray();
+
+        var responses = await Run(ValidationResult<int>.Failure(errors));
+
+        Assert.Equal(253, responses[0].Body.GetProperty("errors").EnumerateObject().Count());
+        foreach (var property in new[] { "type", "title", "status", "errors" })
+            Assert.Equal(responses[0].Body.GetProperty(property).GetRawText(), responses[1].Body.GetProperty(property).GetRawText());
+        Assert.True(responses[1].Body.TryGetProperty("traceId", out _));
+    }
+
+    [Fact]
+    public void ToActionResult_IgnoresExistingModelState()
+    {
+        var controller = new TestController();
+        controller.ModelState.AddModelError("old", "stale");
+
+        var response = ValidationResult<int>.Failure(Error.Validation("X", "x")).ToActionResult(controller);
+
+        var problem = Assert.IsType<ValidationProblemDetails>(Assert.IsType<BadRequestObjectResult>(response).Value);
+        Assert.Equal(["X"], problem.Errors.Keys);
+        Assert.Equal(400, problem.Status);
+    }
+
     private static Task<(int Status, JsonElement Body)[]> Run<T>(Result<T> result) =>
         Run(result.ToHttpResult(), c => result.ToActionResult(c));
 

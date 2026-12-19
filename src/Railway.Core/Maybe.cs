@@ -22,13 +22,13 @@ public readonly record struct Maybe<T>
         _value = value;
     }
 
-    /// <exception cref="ArgumentNullException"><paramref name="value"/> è null: usa <see cref="FromNullable"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> è null: usa Maybe.FromNullable.</exception>
     public static Maybe<T> Some(T value) =>
         value is null ? throw new ArgumentNullException(nameof(value)) : new(true, value);
 
     public static Maybe<T> None() => new(false, default!);
 
-    public static Maybe<T> FromNullable(T? value) => value is null ? None() : Some(value);
+    internal static Maybe<T> FromNullable(T? value) => value is null ? None() : Some(value);
 
     public override string ToString() => HasValue ? $"Some({_value})" : "None";
 }

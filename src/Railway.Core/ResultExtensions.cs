@@ -13,6 +13,7 @@ public static class ResultExtensions
     {
         if (result.IsFailure)
             return result;
+
         return predicate(result.Value) ? result : Result<T>.Failure(error);
     }
 
@@ -61,6 +62,8 @@ public static class ResultExtensions
     public static TOut Match<T, TOut>(this Result<T> result, Func<T, TOut> onSuccess, Func<Error, TOut> onFailure) =>
         result.IsSuccess ? onSuccess(result.Value) : onFailure(result.Error);
 
+    // Niente ConfigureAwait(false): le funzioni di chi chiama devono restare nel suo contesto (es. thread UI).
+
     // ---- Da Result<T>, con funzione asincrona ----
 
     public static Task<Result<T>> EnsureAsync<T>(
@@ -73,24 +76,24 @@ public static class ResultExtensions
         if (result.IsFailure)
             return result;
 
-        return await predicate(result.Value).ConfigureAwait(false) ? result : Result<T>.Failure(error(result.Value));
+        return await predicate(result.Value) ? result : Result<T>.Failure(error(result.Value));
     }
 
     public static async Task<Result<TOut>> MapAsync<T, TOut>(this Result<T> result, Func<T, Task<TOut>> map) =>
         result.IsSuccess
-            ? Result<TOut>.Success(await map(result.Value).ConfigureAwait(false))
+            ? Result<TOut>.Success(await map(result.Value))
             : Result<TOut>.Failure(result.Error);
 
     public static async Task<Result<TOut>> BindAsync<T, TOut>(
         this Result<T> result, Func<T, Task<Result<TOut>>> bind) =>
         result.IsSuccess
-            ? await bind(result.Value).ConfigureAwait(false)
+            ? await bind(result.Value)
             : Result<TOut>.Failure(result.Error);
 
     public static async Task<Result<T>> TapAsync<T>(this Result<T> result, Func<T, Task> action)
     {
         if (result.IsSuccess)
-            await action(result.Value).ConfigureAwait(false);
+            await action(result.Value);
 
         return result;
     }
@@ -98,13 +101,13 @@ public static class ResultExtensions
     public static async Task<Result<T>> TapErrorAsync<T>(this Result<T> result, Func<Error, Task> action)
     {
         if (result.IsFailure)
-            await action(result.Error).ConfigureAwait(false);
+            await action(result.Error);
 
         return result;
     }
 
     public static async Task<Result<T>> MapErrorAsync<T>(this Result<T> result, Func<Error, Task<Error>> map) =>
-        result.IsFailure ? Result<T>.Failure(await map(result.Error).ConfigureAwait(false)) : result;
+        result.IsFailure ? Result<T>.Failure(await map(result.Error)) : result;
 
     public static Task<TOut> MatchAsync<T, TOut>(
         this Result<T> result, Func<T, Task<TOut>> onSuccess, Func<Error, Task<TOut>> onFailure) =>
@@ -114,64 +117,64 @@ public static class ResultExtensions
 
     public static async Task<Result<T>> EnsureAsync<T>(
         this Task<Result<T>> resultTask, Func<T, bool> predicate, Error error) =>
-        (await resultTask.ConfigureAwait(false)).Ensure(predicate, error);
+        (await resultTask).Ensure(predicate, error);
 
     public static async Task<Result<T>> EnsureAsync<T>(
         this Task<Result<T>> resultTask, Func<T, bool> predicate, Func<T, Error> error) =>
-        (await resultTask.ConfigureAwait(false)).Ensure(predicate, error);
+        (await resultTask).Ensure(predicate, error);
 
     public static async Task<Result<TOut>> MapAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, TOut> map) =>
-        (await resultTask.ConfigureAwait(false)).Map(map);
+        (await resultTask).Map(map);
 
     public static async Task<Result<TOut>> BindAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, Result<TOut>> bind) =>
-        (await resultTask.ConfigureAwait(false)).Bind(bind);
+        (await resultTask).Bind(bind);
 
     public static async Task<Result<T>> TapAsync<T>(this Task<Result<T>> resultTask, Action<T> action) =>
-        (await resultTask.ConfigureAwait(false)).Tap(action);
+        (await resultTask).Tap(action);
 
     public static async Task<Result<T>> TapErrorAsync<T>(this Task<Result<T>> resultTask, Action<Error> action) =>
-        (await resultTask.ConfigureAwait(false)).TapError(action);
+        (await resultTask).TapError(action);
 
     public static async Task<Result<T>> MapErrorAsync<T>(
         this Task<Result<T>> resultTask, Func<Error, Error> map) =>
-        (await resultTask.ConfigureAwait(false)).MapError(map);
+        (await resultTask).MapError(map);
 
     public static async Task<TOut> MatchAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, TOut> onSuccess, Func<Error, TOut> onFailure) =>
-        (await resultTask.ConfigureAwait(false)).Match(onSuccess, onFailure);
+        (await resultTask).Match(onSuccess, onFailure);
 
     // ---- Da Task<Result<T>>, con funzione asincrona ----
 
     public static async Task<Result<T>> EnsureAsync<T>(
         this Task<Result<T>> resultTask, Func<T, Task<bool>> predicate, Error error) =>
-        await (await resultTask.ConfigureAwait(false)).EnsureAsync(predicate, error).ConfigureAwait(false);
+        await (await resultTask).EnsureAsync(predicate, error);
 
     public static async Task<Result<T>> EnsureAsync<T>(
         this Task<Result<T>> resultTask, Func<T, Task<bool>> predicate, Func<T, Error> error) =>
-        await (await resultTask.ConfigureAwait(false)).EnsureAsync(predicate, error).ConfigureAwait(false);
+        await (await resultTask).EnsureAsync(predicate, error);
 
     public static async Task<Result<TOut>> MapAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, Task<TOut>> map) =>
-        await (await resultTask.ConfigureAwait(false)).MapAsync(map).ConfigureAwait(false);
+        await (await resultTask).MapAsync(map);
 
     public static async Task<Result<TOut>> BindAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, Task<Result<TOut>>> bind) =>
-        await (await resultTask.ConfigureAwait(false)).BindAsync(bind).ConfigureAwait(false);
+        await (await resultTask).BindAsync(bind);
 
     public static async Task<Result<T>> TapAsync<T>(this Task<Result<T>> resultTask, Func<T, Task> action) =>
-        await (await resultTask.ConfigureAwait(false)).TapAsync(action).ConfigureAwait(false);
+        await (await resultTask).TapAsync(action);
 
     public static async Task<Result<T>> TapErrorAsync<T>(
         this Task<Result<T>> resultTask, Func<Error, Task> action) =>
-        await (await resultTask.ConfigureAwait(false)).TapErrorAsync(action).ConfigureAwait(false);
+        await (await resultTask).TapErrorAsync(action);
 
     public static async Task<Result<T>> MapErrorAsync<T>(
         this Task<Result<T>> resultTask, Func<Error, Task<Error>> map) =>
-        await (await resultTask.ConfigureAwait(false)).MapErrorAsync(map).ConfigureAwait(false);
+        await (await resultTask).MapErrorAsync(map);
 
     public static async Task<TOut> MatchAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, Task<TOut>> onSuccess, Func<Error, Task<TOut>> onFailure) =>
-        await (await resultTask.ConfigureAwait(false)).MatchAsync(onSuccess, onFailure).ConfigureAwait(false);
+        await (await resultTask).MatchAsync(onSuccess, onFailure);
 }

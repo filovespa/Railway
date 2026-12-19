@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Railway.Core;
 using Railway.Validation;
 
@@ -7,7 +8,7 @@ namespace Railway.AspNetCore;
 
 /// <summary>
 /// Mappa i tipi Result/ValidationResult di Railway verso le risposte ASP.NET Core, usando
-/// ProblemDetails (RFC 7807) per i fallimenti, con il codice dell'errore nel campo <c>code</c>.
+/// ProblemDetails (RFC 7807) per i fallimenti, con codice e campo dell'errore in <c>code</c> e <c>field</c>.
 /// Un errore Unexpected non espone il proprio messaggio al client: registralo con TapError.
 /// Per una risposta diversa da quella standard usa Match.
 /// </summary>
@@ -26,9 +27,7 @@ public static class ResultHttpExtensions
         if (FirstNonValidation(result.Errors) is { } error)
             return ToProblem(error);
 
-        return Results.ValidationProblem(result.Errors
-            .GroupBy(KeyOf)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.Message).ToArray()));
+        return Results.ValidationProblem(MessagesByKey(result.Errors));
     }
 
     private static IResult ToSuccess<T>(T value) =>
@@ -50,10 +49,13 @@ public static class ResultHttpExtensions
         if (FirstNonValidation(result.Errors) is { } error)
             return ToProblem(error, controller);
 
-        foreach (var validationError in result.Errors)
-            controller.ModelState.AddModelError(KeyOf(validationError), validationError.Message);
+        // La factory manca se il controller è creato a mano, come negli unit test.
+        var problem = controller.ProblemDetailsFactory?.CreateValidationProblemDetails(
+            controller.HttpContext, new ModelStateDictionary(), StatusCodes.Status400BadRequest)
+            ?? new ValidationProblemDetails { Status = StatusCodes.Status400BadRequest };
+        problem.Errors = MessagesByKey(result.Errors);
 
-        return controller.ValidationProblem(controller.ModelState);
+        return controller.ValidationProblem(problem);
     }
 
     private static IActionResult ToSuccess<T>(T value, ControllerBase controller) =>
@@ -67,12 +69,22 @@ public static class ResultHttpExtensions
     private static Error? FirstNonValidation(IReadOnlyList<Error> errors) =>
         errors.FirstOrDefault(e => e.Type != ErrorType.Validation);
 
-    private static string KeyOf(Error error) => error.Field ?? error.Code;
+    private static Dictionary<string, string[]> MessagesByKey(IReadOnlyList<Error> errors) =>
+        errors
+            .GroupBy(e => e.Field ?? e.Code)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.Message).ToArray());
 
     private static string? DetailOf(Error error) =>
         MapStatusCode(error.Type) == StatusCodes.Status500InternalServerError ? null : error.Message;
 
-    private static Dictionary<string, object?> ExtensionsOf(Error error) => new() { ["code"] = error.Code };
+    private static Dictionary<string, object?> ExtensionsOf(Error error)
+    {
+        var extensions = new Dictionary<string, object?> { ["code"] = error.Code };
+        if (error.Field is not null)
+            extensions["field"] = error.Field;
+
+        return extensions;
+    }
 
     private static int MapStatusCode(ErrorType type) => type switch
     {

@@ -7,7 +7,7 @@ Design doc completo: `docs/DESIGN.md`.
 ## Struttura
 
 - `src/Railway.Core` — `Result<T>`, `Maybe<T>`, `Ensure`/`Map`/`Bind`/`Tap`/`Match` (fail-fast). Target: `net10.0`
-- `src/Railway.Validation` — `Validator<T>` con aggregazione di **tutti** gli errori. Target: `net10.0`
+- `src/Railway.Validation` — `Check.For(x)` con aggregazione di **tutti** gli errori. Target: `net10.0`
 - `src/Railway.AspNetCore` — mapping verso `IResult`/`IActionResult` con ProblemDetails (RFC 7807). Target: `net10.0`
 - `samples/Railway.Sample.WebApi` — Minimal API di esempio, porta l'esempio Email del video nel nuovo SDK
 - `tests/` — xUnit, un progetto per modulo

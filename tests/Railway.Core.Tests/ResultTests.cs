@@ -245,4 +245,17 @@ public class ResultTests
     public void Try_DoesNotCatchCancellation() =>
         Assert.Throws<OperationCanceledException>(() =>
             Result.Try(() => new CancellationToken(canceled: true).ThrowIfCancellationRequested()));
+
+    [Fact]
+    public void Success_ThrowsOnErrorAccess() =>
+        Assert.Throws<InvalidOperationException>(() => Result.Success(1).Error);
+
+    [Fact]
+    public async Task Try_ConvertsTimeoutReportedAsCancellation()
+    {
+        static int Timeout() => throw new TaskCanceledException("timeout", new TimeoutException());
+
+        Assert.IsType<ExceptionError>(Result.Try(Timeout).Error);
+        Assert.IsType<ExceptionError>((await Result.TryAsync(async () => { await Task.Yield(); return Timeout(); })).Error);
+    }
 }

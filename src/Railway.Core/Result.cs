@@ -65,7 +65,7 @@ public static class Result
 
     /// <summary>
     /// Esegue <paramref name="func"/> e converte un'eccezione in <see cref="ExceptionError"/>; per un
-    /// errore specifico usa MapError. <see cref="OperationCanceledException"/> non viene catturata.
+    /// errore specifico usa MapError. Un annullamento non viene catturato, un timeout sì.
     /// </summary>
     public static Result<T> Try<T>(Func<T> func)
     {
@@ -73,7 +73,7 @@ public static class Result
         {
             return Success(func());
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!IsCancellation(exception))
         {
             return Failure<T>(new ExceptionError(exception));
         }
@@ -92,9 +92,9 @@ public static class Result
     {
         try
         {
-            return Success(await func().ConfigureAwait(false));
+            return Success(await func());
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!IsCancellation(exception))
         {
             return Failure<T>(new ExceptionError(exception));
         }
@@ -104,9 +104,13 @@ public static class Result
     public static Task<Result<Unit>> TryAsync(Func<Task> action) =>
         TryAsync(async () =>
         {
-            await action().ConfigureAwait(false);
+            await action();
             return Unit.Value;
         });
+
+    // HttpClient segnala un timeout come annullamento con TimeoutException all'interno.
+    private static bool IsCancellation(Exception exception) =>
+        exception is OperationCanceledException { InnerException: not TimeoutException };
 
     /// <summary>Blocca in compilazione le funzioni async: Try non le attende e non ne vedrebbe le eccezioni.</summary>
     [Obsolete("Usa TryAsync: Try non attende la funzione asincrona.", error: true)]

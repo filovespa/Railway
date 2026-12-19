@@ -9,7 +9,7 @@ public static class ValidationResultExtensions
             ? ValidationResult<TOut>.Success(map(result.Value))
             : ValidationResult<TOut>.Failure(result.Errors);
 
-    /// <summary>Versioni per il risultato di Combine: <c>Combine(email, name).Map((e, n) =&gt; new Member(e, n))</c>.</summary>
+    /// <summary>Versioni per il risultato di Combine: <c>Check.Combine(email, name).Map((e, n) =&gt; new Member(e, n))</c>.</summary>
     public static ValidationResult<TOut> Map<T1, T2, TOut>(
         this ValidationResult<(T1, T2)> result, Func<T1, T2, TOut> map) =>
         result.Map(v => map(v.Item1, v.Item2));
