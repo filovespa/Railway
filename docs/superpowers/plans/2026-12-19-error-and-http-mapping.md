@@ -29,8 +29,8 @@
 
 **Interfaces:** Produces: `record Error(string Code, string Message, ErrorType Type = ErrorType.Failure, string? Field = null)`, `Error.Validation(string code, string message, string? field = null)`, `Error.Forbidden(string code, string message)`, `ErrorType.Forbidden = 6`.
 
-- [ ] Test: `CustomError_KeepsItsTypeThroughTheChain`, `Failure_RejectsNullError`, `Failure_RejectsNullItems`, `DefaultResult_IsFailureWithErrorNone`
-- [ ] Implementare, build e test verdi, commit
+- [x] Test: `CustomError_KeepsItsTypeThroughTheChain`, `Failure_RejectsNullError`, `Failure_RejectsNullItems`, `DefaultResult_IsFailureWithErrorNone`
+- [x] Implementare, build e test verdi, commit
 
 ### Task 2: Mapping HTTP
 
@@ -38,5 +38,5 @@
 
 **Interfaces:** Consumes: `Error.Field`, `ErrorType.Forbidden`. Le firme pubbliche di `ToHttpResult` e `ToActionResult` non cambiano.
 
-- [ ] Test, per Minimal API e MVC: ogni `ErrorType` allo status della tabella; `code` nelle extensions e titolo standard; `Unexpected` senza messaggio; `Unit` 204; `Conflict` in un `ValidationResult` 409; chiavi `Field` e `Code`; `default` 500
-- [ ] Implementare, aggiornare sample e documentazione, test verdi, commit
+- [x] Test, per Minimal API e MVC: ogni `ErrorType` allo status della tabella; `code` nelle extensions e titolo standard; `Unexpected` senza messaggio; `Unit` 204; `Conflict` in un `ValidationResult` 409; chiavi `Field` e `Code`; `default` 500
+- [x] Implementare, aggiornare sample e documentazione, test verdi, commit

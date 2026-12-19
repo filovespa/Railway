@@ -38,7 +38,7 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 
 ## 4. Railway.Core — API surface
 
-- `Error` (readonly record struct: `Code`, `Message`, `ErrorType`) con factory `Failure`/`Validation`/`NotFound`/`Conflict`/`Unauthorized`/`Unexpected`.
+- `Error` (`record` estendibile: `Code`, `Message`, `Type`, `Field` opzionale) con factory `Failure`/`Validation`/`NotFound`/`Conflict`/`Unauthorized`/`Forbidden`/`Unexpected`. Si deriva per aggiungere dati: `record InsufficientFunds(decimal Missing) : Error(...)`. Alloca solo sul fallimento.
 - `Result<T>`: `IsSuccess`, `IsFailure`, `Value` (lancia se fallito), `Error` (lancia se riuscito), `Success`, `Failure`, conversioni implicite da `T` e da `Error`.
 - Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più gli overload `…Async` su `Task<Result<T>>`. `TapAsync`/`TapErrorAsync` partono anche da `Result<T>`; `Tap`/`TapError` con lambda async non compilano.
 - `Maybe<T>` (`Some`/`None`/`FromNullable`) con `ToResult(Error)`, `Map`, `Where`. `Some(null)` lancia; `Map` che ritorna null dà `None`.
@@ -53,8 +53,10 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 ## 6. Railway.AspNetCore — integrazione
 
 - `ToHttpResult()` per Minimal API, `ToActionResult(controller)` per MVC.
-- Mapping `ErrorType` → status: `Validation`→400, `NotFound`→404, `Conflict`→409, `Unauthorized`→401, `Failure`/`Unexpected`→500.
-- Fallimenti in formato **ProblemDetails (RFC 7807)**; `ValidationResult` con più errori → `ValidationProblem` con l'elenco completo per codice.
+- Mapping `ErrorType` → status: `Failure`→422, `Validation`→400, `Unauthorized`→401, `Forbidden`→403, `NotFound`→404, `Conflict`→409, `Unexpected`→500. `Result<Unit>` riuscito→204.
+- Fallimenti in formato **ProblemDetails (RFC 7807)**, con il codice nel campo `code`. `Unexpected` non espone il messaggio: per i log si usa `TapError`.
+- `ValidationResult`: se c'è un errore non di validazione risponde con il primo di questi, altrimenti `ValidationProblem` con tutti gli errori per `Field` (o `Code` se manca).
+- Risposte diverse da queste: `Match`.
 
 ## 7. Testing
 

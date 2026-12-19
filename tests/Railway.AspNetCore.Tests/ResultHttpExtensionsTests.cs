@@ -1,6 +1,8 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Railway.AspNetCore;
 using Railway.Core;
@@ -9,53 +11,127 @@ using Xunit;
 
 namespace Railway.AspNetCore.Tests;
 
+/// <summary>Ogni caso esegue davvero la risposta sia come Minimal API sia come MVC: le regole devono coincidere.</summary>
 public class ResultHttpExtensionsTests
 {
-    [Fact]
-    public void Success_MapsTo_Ok()
-    {
-        var result = Result<int>.Success(42).ToHttpResult();
-
-        var ok = Assert.IsType<Ok<int>>(result);
-        Assert.Equal(42, ok.Value);
-    }
+    private static readonly IServiceProvider Services = BuildServices();
 
     [Fact]
-    public void NotFoundError_MapsTo_404()
+    public void Success_MapsTo_Ok() =>
+        Assert.Equal(42, Assert.IsType<Ok<int>>(Result<int>.Success(42).ToHttpResult()).Value);
+
+    [Theory]
+    [InlineData(ErrorType.Failure, 422)]
+    [InlineData(ErrorType.Validation, 400)]
+    [InlineData(ErrorType.Unauthorized, 401)]
+    [InlineData(ErrorType.Forbidden, 403)]
+    [InlineData(ErrorType.NotFound, 404)]
+    [InlineData(ErrorType.Conflict, 409)]
+    [InlineData(ErrorType.Unexpected, 500)]
+    public async Task Error_MapsTypeToStatus_WithCodeAndStandardTitle(ErrorType type, int status)
     {
-        var result = Result<int>.Failure(Error.NotFound("Item.NotFound", "not found")).ToHttpResult();
-
-        var problem = Assert.IsType<ProblemHttpResult>(result);
-        Assert.Equal(404, problem.StatusCode);
-    }
-
-    [Fact]
-    public void ValidationFailure_WithDefaultError_MapsTo_400()
-    {
-        Assert.Equal(400, StatusOf(default(ValidationResult<int>)));
-        Assert.Equal(400, StatusOf(ValidationResult<int>.Failure(default(Error))));
-
-        static int? StatusOf(ValidationResult<int> result) =>
-            Assert.IsAssignableFrom<IStatusCodeHttpResult>(result.ToHttpResult()).StatusCode;
-    }
-
-    [Fact]
-    public void ToActionResult_MapsSuccessAndErrors()
-    {
-        Assert.Equal(200, StatusOf(c => Result<int>.Success(42).ToActionResult(c)));
-        Assert.Equal(404, StatusOf(c => Result<int>.Failure(Error.NotFound("X", "x")).ToActionResult(c)));
-        Assert.Equal(200, StatusOf(c => ValidationResult<int>.Success(42).ToActionResult(c)));
-        Assert.Equal(400, StatusOf(c => ValidationResult<int>.Failure(Error.Validation("X", "x")).ToActionResult(c)));
-        Assert.Equal(400, StatusOf(c => default(ValidationResult<int>).ToActionResult(c)));
-
-        static int? StatusOf(Func<ControllerBase, IActionResult> act)
+        foreach (var (actual, body) in await Run(Result<int>.Failure(new Error("X.Code", "the message", type))))
         {
-            var services = new ServiceCollection().AddLogging();
-            services.AddControllers();
-            var http = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
-            var controller = new TestController { ControllerContext = new ControllerContext { HttpContext = http } };
-            return Assert.IsAssignableFrom<ObjectResult>(act(controller)).StatusCode;
+            Assert.Equal(status, actual);
+            Assert.Equal("X.Code", body.GetProperty("code").GetString());
+            Assert.NotEqual("X.Code", body.GetProperty("title").GetString());
+            Assert.Equal(type != ErrorType.Unexpected, body.GetRawText().Contains("the message"));
         }
+    }
+
+    [Fact]
+    public async Task UnitSuccess_MapsTo_204()
+    {
+        foreach (var (status, _) in await Run(Result<Unit>.Success(Unit.Value)))
+            Assert.Equal(204, status);
+
+        foreach (var (status, _) in await Run(ValidationResult<Unit>.Success(Unit.Value)))
+            Assert.Equal(204, status);
+    }
+
+    [Fact]
+    public async Task ValidationSuccess_MapsTo_200()
+    {
+        foreach (var (status, body) in await Run(ValidationResult<int>.Success(42)))
+        {
+            Assert.Equal(200, status);
+            Assert.Equal(42, body.GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task ValidationErrors_AreKeyedByField_OrCodeWhenMissing()
+    {
+        var result = ValidationResult<int>.Failure(
+        [
+            Error.Validation("Email.Empty", "empty", "email"),
+            Error.Validation("Email.Format", "format", "email"),
+            Error.Validation("Terms", "terms"),
+        ]);
+
+        foreach (var (status, body) in await Run(result))
+        {
+            Assert.Equal(400, status);
+            var errors = body.GetProperty("errors");
+            Assert.Equal(["empty", "format"], errors.GetProperty("email").EnumerateArray().Select(e => e.GetString()));
+            Assert.Equal("terms", errors.GetProperty("Terms")[0].GetString());
+        }
+    }
+
+    [Fact]
+    public async Task ValidationResult_WithConflict_MapsTo_409()
+    {
+        var result = ValidationResult<int>.Failure(
+            [Error.Validation("Email.Format", "format"), Error.Conflict("Email.Taken", "taken")]);
+
+        foreach (var (status, body) in await Run(result))
+        {
+            Assert.Equal(409, status);
+            Assert.Equal("Email.Taken", body.GetProperty("code").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task DefaultResults_MapTo_500()
+    {
+        foreach (var (status, _) in await Run(default(Result<int>)))
+            Assert.Equal(500, status);
+
+        foreach (var (status, _) in await Run(default(ValidationResult<int>)))
+            Assert.Equal(500, status);
+    }
+
+    private static Task<(int Status, JsonElement Body)[]> Run<T>(Result<T> result) =>
+        Run(result.ToHttpResult(), c => result.ToActionResult(c));
+
+    private static Task<(int Status, JsonElement Body)[]> Run<T>(ValidationResult<T> result) =>
+        Run(result.ToHttpResult(), c => result.ToActionResult(c));
+
+    private static async Task<(int Status, JsonElement Body)[]> Run(IResult minimal, Func<ControllerBase, IActionResult> mvc) =>
+    [
+        await Execute(minimal.ExecuteAsync),
+        await Execute(http =>
+        {
+            var context = new ControllerContext { HttpContext = http, RouteData = new RouteData() };
+            return mvc(new TestController { ControllerContext = context }).ExecuteResultAsync(context);
+        }),
+    ];
+
+    private static async Task<(int Status, JsonElement Body)> Execute(Func<HttpContext, Task> execute)
+    {
+        var body = new MemoryStream();
+        var http = new DefaultHttpContext { RequestServices = Services, Response = { Body = body } };
+
+        await execute(http);
+
+        return (http.Response.StatusCode, body.Length == 0 ? default : JsonDocument.Parse(body.ToArray()).RootElement);
+    }
+
+    private static IServiceProvider BuildServices()
+    {
+        var services = new ServiceCollection().AddLogging();
+        services.AddControllers();
+        return services.BuildServiceProvider();
     }
 
     private sealed class TestController : ControllerBase;
