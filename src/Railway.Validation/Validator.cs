@@ -3,7 +3,7 @@ using Railway.Core;
 namespace Railway.Validation;
 
 /// <summary>
-/// Builder che accumula errori di validazione. A differenza di Ensure di Railway.Core
+/// Builder che accumula errori di validazione, aperto da <see cref="Check.For"/>. A differenza di Ensure di Railway.Core
 /// (fail-fast), EnsureAll valuta ogni regola contro il valore originale e colleziona
 /// ogni errore, così chi chiama ottiene la lista COMPLETA di cosa non va — non solo la prima
 /// violazione.
@@ -14,14 +14,12 @@ public readonly struct Validator<T>
     private readonly IReadOnlyList<Error> _errors;
     private readonly bool _stopped;
 
-    private Validator(T value, IReadOnlyList<Error> errors, bool stopped)
+    internal Validator(T value, IReadOnlyList<Error> errors, bool stopped)
     {
         _value = value;
         _errors = errors;
         _stopped = stopped;
     }
-
-    internal static Validator<T> For(T value) => new(value, Array.Empty<Error>(), stopped: false);
 
     public Validator<T> EnsureAll(Func<T, bool> predicate, Error error) =>
         Check(predicate, error, stopOnFailure: false);
@@ -35,7 +33,8 @@ public readonly struct Validator<T>
 
     private Validator<T> Check(Func<T, bool> predicate, Error error, bool stopOnFailure)
     {
-        if (_stopped || predicate(_value)) return this;
+        if (_stopped || predicate(_value))
+            return this;
 
         var errors = new List<Error>(_errors) { error };
         return new Validator<T>(_value, errors, stopOnFailure);
@@ -45,10 +44,4 @@ public readonly struct Validator<T>
         _errors.Count == 0
             ? ValidationResult<T>.Success(_value)
             : ValidationResult<T>.Failure(_errors);
-}
-
-/// <summary>Punto di ingresso: <c>Validator.For(x)</c> inferisce il tipo dal valore.</summary>
-public static class Validator
-{
-    public static Validator<T> For<T>(T value) => Validator<T>.For(value);
 }

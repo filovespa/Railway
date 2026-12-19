@@ -173,4 +173,89 @@ public class ResultTests
 
         Assert.Equal(Boom, result.Error);
     }
+
+    private sealed record InsufficientFunds(decimal Missing) : Error("Funds.Insufficient", "not enough");
+
+    [Fact]
+    public void CustomError_KeepsItsTypeThroughTheChain()
+    {
+        Result<int> result = new InsufficientFunds(5m);
+
+        var error = result.Ensure(x => x > 0, Boom).Map(x => x.ToString()).Bind(Result<string>.Success).Error;
+
+        Assert.Equal(5m, Assert.IsType<InsufficientFunds>(error).Missing);
+    }
+
+    [Fact]
+    public void Failure_RejectsNullError() =>
+        Assert.Throws<ArgumentNullException>(() => Result<int>.Failure(null!));
+
+    [Fact]
+    public void DefaultResult_ThrowsInvalidOperationOnValueAccess() =>
+        Assert.Throws<InvalidOperationException>(() => default(Result<int>).Value);
+
+    [Fact]
+    public void Equality_ComparesOutcomeValueAndError()
+    {
+        Assert.True(Result.Success(5) == Result.Success(5));
+        Assert.True(Result.Success(5) != Result.Success(6));
+        Assert.True(Result.Failure<int>(Boom) == Result.Failure<int>(Error.Failure("Boom", "boom")));
+        Assert.True(Result.Success(0) != Result.Failure<int>(Boom));
+    }
+
+    [Fact]
+    public void ToString_ShowsOutcome()
+    {
+        Assert.Equal("Success(5)", Result.Success(5).ToString());
+        Assert.Equal("Failure([Boom] boom)", Result.Failure<int>(Boom).ToString());
+        Assert.Equal("Failure([] )", default(Result<int>).ToString());
+    }
+
+    [Fact]
+    public void Ensure_WithErrorFactory_BuildsErrorOnlyOnFailure()
+    {
+        static Error TooSmall(int x) => Error.Validation("TooSmall", $"{x} is too small");
+
+        Assert.Equal("5 is too small", Result.Success(5).Ensure(x => x > 10, TooSmall).Error.Message);
+        Assert.Equal(5, Result.Success(5).Ensure(x => x > 1, _ => throw new InvalidOperationException()).Value);
+        Assert.Equal(Boom, Result.Failure<int>(Boom).Ensure(x => x > 10, TooSmall).Error);
+    }
+
+    [Fact]
+    public void Try_ConvertsExceptionAndKeepsIt()
+    {
+        Assert.Equal(5, Result.Try(() => int.Parse("5")).Value);
+
+        var error = Assert.IsType<ExceptionError>(Result.Try(() => int.Parse("x")).Error);
+        Assert.IsType<FormatException>(error.Exception);
+        Assert.Equal(ErrorType.Unexpected, error.Type);
+    }
+
+    [Fact]
+    public void Try_WithAction_ReturnsUnit()
+    {
+        var list = new List<int>();
+
+        Assert.Equal(Result.Success(Unit.Value), Result.Try(() => list.Add(1)));
+        Assert.IsType<ArgumentOutOfRangeException>(
+            Assert.IsType<ExceptionError>(Result.Try(() => list.RemoveAt(9)).Error).Exception);
+    }
+
+    [Fact]
+    public void Try_DoesNotCatchCancellation() =>
+        Assert.Throws<OperationCanceledException>(() =>
+            Result.Try(() => new CancellationToken(canceled: true).ThrowIfCancellationRequested()));
+
+    [Fact]
+    public void Success_ThrowsOnErrorAccess() =>
+        Assert.Throws<InvalidOperationException>(() => Result.Success(1).Error);
+
+    [Fact]
+    public async Task Try_ConvertsTimeoutReportedAsCancellation()
+    {
+        static int Timeout() => throw new TaskCanceledException("timeout", new TimeoutException());
+
+        Assert.IsType<ExceptionError>(Result.Try(Timeout).Error);
+        Assert.IsType<ExceptionError>((await Result.TryAsync(async () => { await Task.Yield(); return Timeout(); })).Error);
+    }
 }

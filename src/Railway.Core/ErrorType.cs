@@ -12,4 +12,5 @@ public enum ErrorType
     Conflict = 3,
     Unauthorized = 4,
     Unexpected = 5,
+    Forbidden = 6,
 }
