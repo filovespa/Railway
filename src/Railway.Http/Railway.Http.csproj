@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Railway.Http</PackageId>
+    <Description>Client HTTP per Railway: legge una HttpResponseMessage come Result&lt;T&gt; / ValidationResult&lt;T&gt;, ricostruendo codice, campo e tipo dell'errore da ProblemDetails (RFC 7807).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Railway.Core\Railway.Core.csproj" />
+    <ProjectReference Include="..\Railway.Validation\Railway.Validation.csproj" />
+  </ItemGroup>
+
+</Project>

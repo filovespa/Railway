@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Railway.Http\Railway.Http.csproj" />
+    <ProjectReference Include="..\..\src\Railway.AspNetCore\Railway.AspNetCore.csproj" />
+  </ItemGroup>
+
+</Project>
