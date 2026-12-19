@@ -33,7 +33,7 @@ Railway.slnx
 Directory.Build.props        -> versioning, nullable, avvisi come errori
 ```
 
-Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo** (Core può restare a v1.x stabile mentre AspNetCore itera più velocemente).
+Un progetto = un pacchetto NuGet. Versionamento SemVer con **una sola versione per tutti i pacchetti** (in `Directory.Build.props`): i moduli dipendono l'uno dall'altro e così non si mescolano versioni incompatibili.
 
 ## 3. Target
 

@@ -9,8 +9,14 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Authors>Filippo</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/your-org/railway</RepositoryUrl>
+    <RepositoryUrl>https://github.com/filovespa/Railway</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Versione unica: tutti i pacchetti escono insieme. -->
     <Version>0.1.0</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 
 </Project>
