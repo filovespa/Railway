@@ -112,4 +112,27 @@ public class ResultAsyncTests
     public async Task Exception_InAsyncStep_ReachesCaller() =>
         await Assert.ThrowsAsync<FormatException>(() =>
             OkTask.TapAsync(async _ => { await Task.Yield(); throw new FormatException(); }));
+
+    [Fact]
+    public async Task EnsureAsync_WithErrorFactory_UsesValue()
+    {
+        static Error Bad(int x) => Error.Failure("Bad", $"{x}");
+
+        Assert.Equal("5", (await Ok.EnsureAsync(_ => Later(false), Bad)).Error.Message);
+        Assert.Equal("5", (await OkTask.EnsureAsync(_ => false, Bad)).Error.Message);
+        Assert.Equal("5", (await OkTask.EnsureAsync(_ => Later(false), Bad)).Error.Message);
+    }
+
+    [Fact]
+    public async Task TryAsync_ConvertsExceptionButNotCancellation()
+    {
+        Assert.Equal(5, (await Result.TryAsync(async () => await Later(5))).Value);
+        Assert.Equal(Result.Success(Unit.Value), await Result.TryAsync(async () => { await Task.Yield(); }));
+
+        var failed = await Result.TryAsync(async () => { await Task.Yield(); throw new FormatException(); });
+        Assert.IsType<FormatException>(Assert.IsType<ExceptionError>(failed.Error).Exception);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Result.TryAsync(() => Task.Delay(1, new CancellationToken(canceled: true))));
+    }
 }

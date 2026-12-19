@@ -15,7 +15,7 @@ namespace Railway.Core;
 /// conversione diventano ambigui; in quel caso usa i factory method <see cref="Success"/> e
 /// <see cref="Failure"/> esplicitamente.
 /// </remarks>
-public readonly struct Result<T>
+public readonly record struct Result<T>
 {
     private readonly T _value;
     private readonly Error? _error;
@@ -47,6 +47,9 @@ public readonly struct Result<T>
         return new(false, default!, error);
     }
 
+    public override string ToString() =>
+        IsSuccess ? $"Success({_value})" : $"Failure([{Error.Code}] {Error.Message})";
+
     public static implicit operator Result<T>(T value) => Success(value);
     public static implicit operator Result<T>(Error error) => Failure(error);
 }
@@ -59,4 +62,59 @@ public static class Result
 {
     public static Result<T> Success<T>(T value) => Result<T>.Success(value);
     public static Result<T> Failure<T>(Error error) => Result<T>.Failure(error);
+
+    /// <summary>
+    /// Esegue <paramref name="func"/> e converte un'eccezione in <see cref="ExceptionError"/>; per un
+    /// errore specifico usa MapError. <see cref="OperationCanceledException"/> non viene catturata.
+    /// </summary>
+    public static Result<T> Try<T>(Func<T> func)
+    {
+        try
+        {
+            return Success(func());
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Failure<T>(new ExceptionError(exception));
+        }
+    }
+
+    /// <inheritdoc cref="Try{T}(Func{T})"/>
+    public static Result<Unit> Try(Action action) =>
+        Try(() =>
+        {
+            action();
+            return Unit.Value;
+        });
+
+    /// <inheritdoc cref="Try{T}(Func{T})"/>
+    public static async Task<Result<T>> TryAsync<T>(Func<Task<T>> func)
+    {
+        try
+        {
+            return Success(await func().ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Failure<T>(new ExceptionError(exception));
+        }
+    }
+
+    /// <inheritdoc cref="Try{T}(Func{T})"/>
+    public static Task<Result<Unit>> TryAsync(Func<Task> action) =>
+        TryAsync(async () =>
+        {
+            await action().ConfigureAwait(false);
+            return Unit.Value;
+        });
+
+    /// <summary>Blocca in compilazione le funzioni async: Try non le attende e non ne vedrebbe le eccezioni.</summary>
+    [Obsolete("Usa TryAsync: Try non attende la funzione asincrona.", error: true)]
+    public static Result<T> Try<T>(Func<Task<T>> func) =>
+        throw new NotSupportedException();
+
+    /// <inheritdoc cref="Try{T}(Func{Task{T}})"/>
+    [Obsolete("Usa TryAsync: Try non attende la funzione asincrona.", error: true)]
+    public static Result<Unit> Try(Func<Task> action) =>
+        throw new NotSupportedException();
 }

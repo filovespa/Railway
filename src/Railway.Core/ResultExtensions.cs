@@ -16,6 +16,15 @@ public static class ResultExtensions
         return predicate(result.Value) ? result : Result<T>.Failure(error);
     }
 
+    /// <summary>Come Ensure, ma crea l'errore solo se serve e può usare il valore.</summary>
+    public static Result<T> Ensure<T>(this Result<T> result, Func<T, bool> predicate, Func<T, Error> error)
+    {
+        if (result.IsFailure)
+            return result;
+
+        return predicate(result.Value) ? result : Result<T>.Failure(error(result.Value));
+    }
+
     public static Result<TOut> Map<T, TOut>(this Result<T> result, Func<T, TOut> map) =>
         result.IsSuccess ? Result<TOut>.Success(map(result.Value)) : Result<TOut>.Failure(result.Error);
 
@@ -54,13 +63,17 @@ public static class ResultExtensions
 
     // ---- Da Result<T>, con funzione asincrona ----
 
+    public static Task<Result<T>> EnsureAsync<T>(
+        this Result<T> result, Func<T, Task<bool>> predicate, Error error) =>
+        result.EnsureAsync(predicate, _ => error);
+
     public static async Task<Result<T>> EnsureAsync<T>(
-        this Result<T> result, Func<T, Task<bool>> predicate, Error error)
+        this Result<T> result, Func<T, Task<bool>> predicate, Func<T, Error> error)
     {
         if (result.IsFailure)
             return result;
 
-        return await predicate(result.Value).ConfigureAwait(false) ? result : Result<T>.Failure(error);
+        return await predicate(result.Value).ConfigureAwait(false) ? result : Result<T>.Failure(error(result.Value));
     }
 
     public static async Task<Result<TOut>> MapAsync<T, TOut>(this Result<T> result, Func<T, Task<TOut>> map) =>
@@ -103,6 +116,10 @@ public static class ResultExtensions
         this Task<Result<T>> resultTask, Func<T, bool> predicate, Error error) =>
         (await resultTask.ConfigureAwait(false)).Ensure(predicate, error);
 
+    public static async Task<Result<T>> EnsureAsync<T>(
+        this Task<Result<T>> resultTask, Func<T, bool> predicate, Func<T, Error> error) =>
+        (await resultTask.ConfigureAwait(false)).Ensure(predicate, error);
+
     public static async Task<Result<TOut>> MapAsync<T, TOut>(
         this Task<Result<T>> resultTask, Func<T, TOut> map) =>
         (await resultTask.ConfigureAwait(false)).Map(map);
@@ -129,6 +146,10 @@ public static class ResultExtensions
 
     public static async Task<Result<T>> EnsureAsync<T>(
         this Task<Result<T>> resultTask, Func<T, Task<bool>> predicate, Error error) =>
+        await (await resultTask.ConfigureAwait(false)).EnsureAsync(predicate, error).ConfigureAwait(false);
+
+    public static async Task<Result<T>> EnsureAsync<T>(
+        this Task<Result<T>> resultTask, Func<T, Task<bool>> predicate, Func<T, Error> error) =>
         await (await resultTask.ConfigureAwait(false)).EnsureAsync(predicate, error).ConfigureAwait(false);
 
     public static async Task<Result<TOut>> MapAsync<T, TOut>(

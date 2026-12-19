@@ -40,15 +40,18 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 
 - `Error` (`record` estendibile: `Code`, `Message`, `Type`, `Field` opzionale) con factory `Failure`/`Validation`/`NotFound`/`Conflict`/`Unauthorized`/`Forbidden`/`Unexpected`. Si deriva per aggiungere dati: `record InsufficientFunds(decimal Missing) : Error(...)`. Alloca solo sul fallimento.
 - `Result<T>`: `IsSuccess`, `IsFailure`, `Value` (lancia se fallito), `Error` (lancia se riuscito), `Success`, `Failure`, conversioni implicite da `T` e da `Error`. `Result.Success(x)`/`Result.Failure<T>(error)` con tipo inferito, anche per le interfacce.
-- Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più le versioni `…Async`: da `Result<T>` con funzione asincrona, da `Task<Result<T>>` con funzione sincrona o asincrona. `Tap`/`TapError` con lambda async non compilano.
-- `Maybe<T>` (`Some`/`None`/`FromNullable`) con `ToResult(Error)`, `Map`, `Where`. `Some(null)` lancia; `Map` che ritorna null dà `None`.
+- Operatori: `Ensure` (fail-fast), `Map`, `Bind`, `Tap`, `TapError`, `MapError`, `Match`, più le versioni `…Async`: da `Result<T>` con funzione asincrona, da `Task<Result<T>>` con funzione sincrona o asincrona. `Tap`/`TapError` con lambda async non compilano. `Ensure` accetta anche `Func<T, Error>`, valutata solo se serve.
+- `Result.Try`/`TryAsync`: eccezione → `ExceptionError` (tipo `Unexpected`, conserva l'eccezione). `OperationCanceledException` non viene catturata.
+- `Result<T>` e `Maybe<T>` sono `record struct`: `==` senza allocazioni e `ToString` leggibile.
+- `Maybe<T>` (`Some`/`None`/`FromNullable`) con `ToResult(Error)`, `Map`, `Bind`, `Where`, `Match`, `GetValueOrDefault`, `Or`. `Maybe.FromNullable(x)` accetta anche `int?`. `Some(null)` lancia; `Map` che ritorna null dà `None`.
 - `Unit` per i `Result` senza valore.
 
 ## 5. Railway.Validation — aggregazione errori
 
 - `Validator<T>`: builder che porta sempre con sé il valore originale; `EnsureAll` valuta ogni regola e accumula gli errori, `EnsureOrStop` salta le regole successive se fallisce (precondizioni, es. non-null), `Build()` produce il `ValidationResult<T>`.
 - `Validator.For(x)`: factory non generica per l'inferenza del tipo.
-- `ValidationResult<T>`: `Value` o `Errors` (lista completa, mai vuota); `Map`, `Combine`, `ToResult` (verso fail-fast, primo errore).
+- `ValidationResult<T>`: `Value` o `Errors` (lista completa, mai vuota); `Map`, `ToResult` (verso fail-fast, primo errore).
+- `ValidationResult.Combine(email, name).Map((e, n) => new Member(e, n))`: fino a 4 valori di tipo diverso, unendo tutti gli errori.
 
 ## 6. Railway.AspNetCore — integrazione
 

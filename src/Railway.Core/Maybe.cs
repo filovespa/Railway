@@ -5,7 +5,7 @@ namespace Railway.Core;
 /// usa Maybe dove l'assenza non è di per sé un errore, e converti a Result nel punto in cui
 /// l'assenza deve diventare un Error (vedi <see cref="MaybeExtensions.ToResult{T}"/>).
 /// </summary>
-public readonly struct Maybe<T>
+public readonly record struct Maybe<T>
 {
     private readonly T _value;
 
@@ -29,4 +29,15 @@ public readonly struct Maybe<T>
     public static Maybe<T> None() => new(false, default!);
 
     public static Maybe<T> FromNullable(T? value) => value is null ? None() : Some(value);
+
+    public override string ToString() => HasValue ? $"Some({_value})" : "None";
+}
+
+/// <summary>Factory con tipo inferito. Gestisce anche i value type: <c>int?</c> diventa <c>Maybe&lt;int&gt;</c>.</summary>
+public static class Maybe
+{
+    public static Maybe<T> FromNullable<T>(T? value) where T : class => Maybe<T>.FromNullable(value);
+
+    public static Maybe<T> FromNullable<T>(T? value) where T : struct =>
+        value.HasValue ? Maybe<T>.Some(value.Value) : Maybe<T>.None();
 }

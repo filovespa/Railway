@@ -9,20 +9,20 @@ public static class ValidationResultExtensions
             ? ValidationResult<TOut>.Success(map(result.Value))
             : ValidationResult<TOut>.Failure(result.Errors);
 
-    /// <summary>Combina più ValidationResult indipendenti in uno solo, unendo tutti gli errori.</summary>
-    public static ValidationResult<Unit> Combine(params ValidationResult<Unit>[] results)
-    {
-        var errors = new List<Error>();
-        foreach (var result in results)
-        {
-            if (result.IsFailure)
-                errors.AddRange(result.Errors);
-        }
+    /// <summary>Versioni per il risultato di Combine: <c>Combine(email, name).Map((e, n) =&gt; new Member(e, n))</c>.</summary>
+    public static ValidationResult<TOut> Map<T1, T2, TOut>(
+        this ValidationResult<(T1, T2)> result, Func<T1, T2, TOut> map) =>
+        result.Map(v => map(v.Item1, v.Item2));
 
-        return errors.Count == 0
-            ? ValidationResult<Unit>.Success(Unit.Value)
-            : ValidationResult<Unit>.Failure(errors);
-    }
+    /// <inheritdoc cref="Map{T1, T2, TOut}"/>
+    public static ValidationResult<TOut> Map<T1, T2, T3, TOut>(
+        this ValidationResult<(T1, T2, T3)> result, Func<T1, T2, T3, TOut> map) =>
+        result.Map(v => map(v.Item1, v.Item2, v.Item3));
+
+    /// <inheritdoc cref="Map{T1, T2, TOut}"/>
+    public static ValidationResult<TOut> Map<T1, T2, T3, T4, TOut>(
+        this ValidationResult<(T1, T2, T3, T4)> result, Func<T1, T2, T3, T4, TOut> map) =>
+        result.Map(v => map(v.Item1, v.Item2, v.Item3, v.Item4));
 
     /// <summary>Converte in un Result fail-fast, mantenendo solo il primo errore se la validazione è fallita.</summary>
     public static Result<T> ToResult<T>(this ValidationResult<T> validation) =>

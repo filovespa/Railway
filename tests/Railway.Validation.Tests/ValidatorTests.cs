@@ -63,7 +63,7 @@ public class ValidatorTests
     {
         Assert.Equal(Error.None, Assert.Single(default(ValidationResult<int>).Errors));
         Assert.Equal(Error.None, default(ValidationResult<int>).ToResult().Error);
-        Assert.True(ValidationResultExtensions.Combine(default(ValidationResult<Unit>)).IsFailure);
+        Assert.True(ValidationResult.Combine(default(ValidationResult<Unit>)).IsFailure);
     }
 
     [Fact]
@@ -87,4 +87,41 @@ public class ValidatorTests
         Assert.Throws<ArgumentException>(() => ValidationResult<int>.Failure((Error)null!));
         Assert.Throws<ArgumentException>(() => ValidationResult<int>.Failure([Error.Validation("A", "a"), null!]));
     }
+
+    [Fact]
+    public void Combine_DifferentTypes_MapsAllValues()
+    {
+        var two = ValidationResult.Combine(Valid("a"), Valid(1)).Map((s, i) => $"{s}{i}");
+        var three = ValidationResult.Combine(Valid("a"), Valid(1), Valid(true)).Map((s, i, b) => $"{s}{i}{b}");
+        var four = ValidationResult.Combine(Valid("a"), Valid(1), Valid(true), Valid('z')).Map((s, i, b, c) => $"{s}{i}{b}{c}");
+
+        Assert.Equal(["a1", "a1True", "a1Truez"], new[] { two.Value, three.Value, four.Value });
+    }
+
+    [Fact]
+    public void Combine_DifferentTypes_CollectsEveryErrorInOrder()
+    {
+        var two = ValidationResult.Combine(Invalid<string>("A", "B"), Invalid<int>("C"));
+        var three = ValidationResult.Combine(Invalid<string>("A"), Valid(1), Invalid<bool>("C"));
+        var four = ValidationResult.Combine(Invalid<string>("A"), Valid(1), Invalid<bool>("C"), Invalid<char>("D"));
+
+        Assert.Equal(["A", "B", "C"], two.Errors.Select(e => e.Code));
+        Assert.Equal(["A", "C"], three.Errors.Select(e => e.Code));
+        Assert.Equal(["A", "C", "D"], four.Errors.Select(e => e.Code));
+    }
+
+    [Fact]
+    public void Combine_Units_StaysUnit()
+    {
+        ValidationResult<Unit> ok = ValidationResult.Combine(Valid(Unit.Value), Valid(Unit.Value));
+        ValidationResult<Unit> failed = ValidationResult.Combine(Invalid<Unit>("A"), Valid(Unit.Value), Invalid<Unit>("B"));
+
+        Assert.True(ok.IsSuccess);
+        Assert.Equal(["A", "B"], failed.Errors.Select(e => e.Code));
+    }
+
+    private static ValidationResult<T> Valid<T>(T value) => ValidationResult<T>.Success(value);
+
+    private static ValidationResult<T> Invalid<T>(params string[] codes) =>
+        ValidationResult<T>.Failure(codes.Select(c => Error.Validation(c, c)).ToArray());
 }
