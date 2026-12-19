@@ -80,4 +80,11 @@ public class ValidatorTests
 
         Assert.Single(result.Errors);
     }
+
+    [Fact]
+    public void Failure_RejectsNullItems()
+    {
+        Assert.Throws<ArgumentException>(() => ValidationResult<int>.Failure((Error)null!));
+        Assert.Throws<ArgumentException>(() => ValidationResult<int>.Failure([Error.Validation("A", "a"), null!]));
+    }
 }

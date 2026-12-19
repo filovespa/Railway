@@ -23,7 +23,8 @@ public static class ResultHttpExtensions
 
     public static IResult ToHttpResult<T>(this ValidationResult<T> result)
     {
-        if (result.IsSuccess) return Results.Ok(result.Value);
+        if (result.IsSuccess)
+            return Results.Ok(result.Value);
 
         var errorsByCode = result.Errors
             .GroupBy(e => e.Code)
@@ -44,7 +45,8 @@ public static class ResultHttpExtensions
 
     public static IActionResult ToActionResult<T>(this ValidationResult<T> result, ControllerBase controller)
     {
-        if (result.IsSuccess) return controller.Ok(result.Value);
+        if (result.IsSuccess)
+            return controller.Ok(result.Value);
 
         foreach (var error in result.Errors)
         {

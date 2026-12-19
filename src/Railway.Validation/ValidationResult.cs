@@ -33,11 +33,12 @@ public readonly struct ValidationResult<T>
 
     public static ValidationResult<T> Success(T value) => new(true, value, Array.Empty<Error>());
 
-    /// <exception cref="ArgumentException"><paramref name="errors"/> è vuoto.</exception>
+    /// <exception cref="ArgumentException"><paramref name="errors"/> è vuoto o contiene null.</exception>
     public static ValidationResult<T> Failure(IReadOnlyList<Error> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
-        if (errors.Count == 0) throw new ArgumentException("A failed ValidationResult needs at least one error.", nameof(errors));
+        if (errors.Count == 0 || errors.Contains(null!))
+            throw new ArgumentException("A failed ValidationResult needs at least one error, and none can be null.", nameof(errors));
         return new(false, default!, errors.ToArray());
     }
 

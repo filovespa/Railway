@@ -10,7 +10,8 @@ public static class ResultExtensions
 {
     public static Result<T> Ensure<T>(this Result<T> result, Func<T, bool> predicate, Error error)
     {
-        if (result.IsFailure) return result;
+        if (result.IsFailure)
+            return result;
         return predicate(result.Value) ? result : Result<T>.Failure(error);
     }
 
@@ -22,13 +23,15 @@ public static class ResultExtensions
 
     public static Result<T> Tap<T>(this Result<T> result, Action<T> action)
     {
-        if (result.IsSuccess) action(result.Value);
+        if (result.IsSuccess)
+            action(result.Value);
         return result;
     }
 
     public static Result<T> TapError<T>(this Result<T> result, Action<Error> action)
     {
-        if (result.IsFailure) action(result.Error);
+        if (result.IsFailure)
+            action(result.Error);
         return result;
     }
 
@@ -77,19 +80,22 @@ public static class ResultExtensions
         this Task<Result<T>> resultTask, Func<T, Task> action)
     {
         var result = await resultTask.ConfigureAwait(false);
-        if (result.IsSuccess) await action(result.Value).ConfigureAwait(false);
+        if (result.IsSuccess)
+            await action(result.Value).ConfigureAwait(false);
         return result;
     }
 
     public static async Task<Result<T>> TapAsync<T>(this Result<T> result, Func<T, Task> action)
     {
-        if (result.IsSuccess) await action(result.Value).ConfigureAwait(false);
+        if (result.IsSuccess)
+            await action(result.Value).ConfigureAwait(false);
         return result;
     }
 
     public static async Task<Result<T>> TapErrorAsync<T>(this Result<T> result, Func<Error, Task> action)
     {
-        if (result.IsFailure) await action(result.Error).ConfigureAwait(false);
+        if (result.IsFailure)
+            await action(result.Error).ConfigureAwait(false);
         return result;
     }
 

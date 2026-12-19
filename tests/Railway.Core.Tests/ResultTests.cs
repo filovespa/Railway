@@ -173,4 +173,24 @@ public class ResultTests
 
         Assert.Equal(Boom, result.Error);
     }
+
+    private sealed record InsufficientFunds(decimal Missing) : Error("Funds.Insufficient", "not enough");
+
+    [Fact]
+    public void CustomError_KeepsItsTypeThroughTheChain()
+    {
+        Result<int> result = new InsufficientFunds(5m);
+
+        var error = result.Ensure(x => x > 0, Boom).Map(x => x.ToString()).Bind(Result<string>.Success).Error;
+
+        Assert.Equal(5m, Assert.IsType<InsufficientFunds>(error).Missing);
+    }
+
+    [Fact]
+    public void Failure_RejectsNullError() =>
+        Assert.Throws<ArgumentNullException>(() => Result<int>.Failure(null!));
+
+    [Fact]
+    public void DefaultResult_ThrowsInvalidOperationOnValueAccess() =>
+        Assert.Throws<InvalidOperationException>(() => default(Result<int>).Value);
 }

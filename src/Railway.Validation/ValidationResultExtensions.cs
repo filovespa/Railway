@@ -15,7 +15,8 @@ public static class ValidationResultExtensions
         var errors = new List<Error>();
         foreach (var result in results)
         {
-            if (result.IsFailure) errors.AddRange(result.Errors);
+            if (result.IsFailure)
+                errors.AddRange(result.Errors);
         }
 
         return errors.Count == 0

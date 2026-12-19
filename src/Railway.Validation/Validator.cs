@@ -35,7 +35,8 @@ public readonly struct Validator<T>
 
     private Validator<T> Check(Func<T, bool> predicate, Error error, bool stopOnFailure)
     {
-        if (_stopped || predicate(_value)) return this;
+        if (_stopped || predicate(_value))
+            return this;
 
         var errors = new List<Error>(_errors) { error };
         return new Validator<T>(_value, errors, stopOnFailure);
