@@ -185,7 +185,7 @@ public class FluentValidationExtensionsTests
         var validator = AsyncValidator(async token =>
         {
             source.Cancel();
-            await Task.Delay(Timeout.Infinite, token);
+            await Task.Delay(TimeSpan.FromSeconds(10), token);
             return true;
         });
 

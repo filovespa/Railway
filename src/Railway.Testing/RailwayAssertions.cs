@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Railway.Core;
 using Railway.Validation;
 
@@ -8,6 +9,7 @@ namespace Railway.Testing;
 /// <see cref="RailwayAssertionException"/> con ciò che era atteso e ciò che è stato trovato; se l'errore
 /// trovato è un <see cref="ExceptionError"/>, la sua eccezione è in <see cref="Exception.InnerException"/>.
 /// </summary>
+[StackTraceHidden]
 public static class RailwayAssertions
 {
     /// <summary>Verifica che il risultato sia un successo e ne ritorna il valore.</summary>
@@ -21,9 +23,15 @@ public static class RailwayAssertions
     /// <summary>
     /// Verifica che il risultato sia un fallimento e ne ritorna l'errore. Per un errore derivato:
     /// <c>result.ShouldFail().ShouldBe&lt;InsufficientFunds&gt;()</c>.
+    /// Un risultato mai inizializzato (<c>default</c>) non passa: nasconderebbe un mock non configurato.
     /// </summary>
-    public static Error ShouldFail<T>(this Result<T> result) =>
-        result.IsFailure ? result.Error : throw FoundSuccess("un fallimento", result.Value);
+    public static Error ShouldFail<T>(this Result<T> result)
+    {
+        if (result.IsSuccess)
+            throw FoundSuccess("un fallimento", result.Value);
+
+        return result.Error == Error.None ? throw FoundErrors("un fallimento", [result.Error]) : result.Error;
+    }
 
     /// <summary>Verifica che il risultato sia un fallimento con il codice <paramref name="code"/> e ne ritorna l'errore.</summary>
     public static Error ShouldFailWith<T>(this Result<T> result, string code)

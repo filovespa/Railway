@@ -76,13 +76,14 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
         lastCall is IInvocationOperation call && call.TargetMethod.Name switch
         {
             "TapError" or "TapErrorAsync" => true,
-            "Tap" or "TapAsync" => ReferencedSymbol(ReceiverOf(call)) is not null || IsHandled(SourceOf(ReceiverOf(call))),
+            "Tap" or "TapAsync" => SourceOf(ReceiverOf(call)) is var receiver
+                && (ReferencedSymbol(receiver) is not null || IsHandled(receiver)),
             _ => false,
         };
 
-    // Il ricevente di un extension method è il primo parametro, non Instance.
+    // Tap è un extension method: il ricevente è il primo parametro, non Instance.
     private static IOperation? ReceiverOf(IInvocationOperation call) =>
-        call.Instance ?? call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 0)?.Value;
+        call.Arguments.FirstOrDefault(argument => argument.Parameter?.Ordinal == 0)?.Value;
 
     // shortcut: niente analisi di flusso, un controllo in qualunque punto del membro basta; usare ControlFlowGraph se sfuggono troppi errori reali.
     private static void ReportUncheckedValues(OperationBlockAnalysisContext context, ImmutableHashSet<ISymbol> types)
@@ -106,14 +107,16 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
 
     private static bool IsUnchecked(IPropertyReferenceOperation read, ImmutableHashSet<ISymbol?> checkedSymbols)
     {
+        if (checkedSymbols.Contains(read.Instance?.Type))
+            return false;
+
         var source = SourceOf(read.Instance);
         if (source is IInvocationOperation)
             return true;
 
         // Di un indicizzatore non si sa quale elemento è stato controllato.
         return ReferencedSymbol(source) is { } symbol and not IPropertySymbol { IsIndexer: true }
-            && !checkedSymbols.Contains(symbol)
-            && !checkedSymbols.Contains(read.Instance?.Type);
+            && !checkedSymbols.Contains(symbol);
     }
 
     // Un pattern o una lambda, come Where(r => r.IsSuccess), non dice quale valore controlla: vale per tutti quelli del tipo.

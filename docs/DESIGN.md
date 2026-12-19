@@ -72,7 +72,7 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 - **Railway.EntityFrameworkCore**: `FirstOrErrorAsync(error)`; `SaveChangesResultAsync()` dà `Conflict` con codice `Db.Concurrency` se la riga è cambiata nel frattempo.
 - **Railway.FluentValidation**: `ValidateToResult`/`ValidateToResultAsync`, `ToValidationResult` per un esito già calcolato. Le eccezioni nelle regole si propagano, come in `Check.For`.
 - **Railway.Testing**: `ShouldBeSuccess`, `ShouldFail`, `ShouldFailWith`, `ShouldBe<TError>`, `ShouldBeSome`, `ShouldBeNone`.
-- **Railway.Analyzers**: `RW0001` (avviso) per un Result ignorato, si scarta in modo esplicito con `_ =`; `RW0002` (informazione) per un `Value` letto senza nessun controllo nello stesso membro.
+- **Railway.Analyzers**: `RW0001` (avviso) per un Result ignorato, si scarta in modo esplicito con `_ =`; `RW0002` (informazione) per un `Value` letto senza nessun controllo nello stesso membro. `_ =` serve anche per `Received()` di NSubstitute. Non vede un `Task<Result<T>>` restituito come `Task`, né i risultati persi in `Task.WhenAll`.
 
 ## 8. Testing
 

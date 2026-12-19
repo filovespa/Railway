@@ -112,6 +112,7 @@ public class ResultUsageAnalyzerTests
     [InlineData("await SaveAsync(1).TapErrorAsync(Log);")]
     [InlineData("await SaveAsync(1).TapErrorAsync(Log).ConfigureAwait(false);")]
     [InlineData("SaveAsync(1).TapErrorAsync(Log);")]
+    [InlineData("service?.Save(1).TapError(Log);")]
     [InlineData("Action a = () => Save(1).TapError(Log);")]
     public async Task ChainEndingWithTapError_IsNotReported(string statement) =>
         Assert.Empty(await AnalyzeStatement(statement));
@@ -124,6 +125,7 @@ public class ResultUsageAnalyzerTests
     [InlineData("await parameter.TapAsync(x => Task.CompletedTask);")]
     [InlineData("var task = SaveAsync(1); await task.TapAsync(x => Log(x));")]
     [InlineData("ResultExtensions.Tap(action: x => Log(x), result: parameter);")]
+    [InlineData("var task = SaveAsync(1); (await task).Tap(x => Log(x));")]
     [InlineData("parameter.Tap(x => Log(x)).Tap(x => Log(x));")]
     [InlineData("Save(1).TapError(Log).Tap(x => Log(x));")]
     [InlineData("await SaveAsync(1).TapErrorAsync(Log).TapAsync(x => Log(x));")]
@@ -174,6 +176,7 @@ public class ResultUsageAnalyzerTests
     [InlineData("if (_field.IsSuccess) Use(_field.Value);")]
     [InlineData("if (service.Current.IsSuccess) Use(service.Current.Value);")]
     [InlineData("if (parameter.IsFailure) return; Func<int> f = () => parameter.Value;")]
+    [InlineData("Use(new[] { parameter }.First(r => r.IsSuccess).Value);")]
     [InlineData("int Local() => parameter.Value; if (parameter.IsSuccess) Use(Local());")]
     [InlineData("var task = SaveAsync(1); if ((await task).IsSuccess) Use((await task).Value);")]
     [InlineData("if (parameter is { IsSuccess: true }) Use(parameter.Value);")]

@@ -48,7 +48,12 @@ public class RailwayAssertionsTests
         Assert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldBeSuccess()).Message);
         Assert.Contains("mai inizializzato", Fails(() => default(ValidationResult<int>).ShouldBeSuccess()).Message);
         Assert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldFailWith("A")).Message);
+        Assert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldFail()).Message);
     }
+
+    [Fact]
+    public void StackTrace_StartsFromTheTest() =>
+        Assert.DoesNotContain("RailwayAssertions.", Fails(() => Result.Success(1).ShouldFail()).StackTrace);
 
     [Fact]
     public void ExceptionError_KeepsOriginalExceptionAsInner()
