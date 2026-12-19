@@ -1,4 +1,3 @@
-using Railway.Core;
 using Xunit;
 
 namespace Railway.Core.Tests;
@@ -78,5 +77,100 @@ public class ResultTests
 
         Assert.Equal("ok", success);
         Assert.Equal("fail", failure);
+    }
+
+    [Fact]
+    public void DefaultResult_IsFailureWithErrorNone()
+    {
+        var error = default(Result<int>).Error;
+
+        Assert.Equal(Error.None, error);
+        Assert.Equal("", error.Code);
+        Assert.Equal("", error.Message);
+    }
+
+    [Fact]
+    public async Task TapAsync_AwaitsActionOnlyOnSuccess()
+    {
+        var calls = 0;
+        async Task Action(int _) { await Task.Yield(); calls++; }
+
+        await Result<int>.Success(1).TapAsync(Action);
+        await Result<int>.Failure(Error.Failure("X", "x")).TapAsync(Action);
+
+        Assert.Equal(1, calls);
+        await Assert.ThrowsAsync<FormatException>(() =>
+            Result<int>.Success(1).TapAsync(async _ => { await Task.Yield(); throw new FormatException(); }));
+    }
+
+    [Fact]
+    public async Task TapErrorAsync_AwaitsActionOnlyOnFailure()
+    {
+        var calls = 0;
+        async Task Action(Error _) { await Task.Yield(); calls++; }
+
+        await Result<int>.Success(1).TapErrorAsync(Action);
+        await Result<int>.Failure(Error.Failure("X", "x")).TapErrorAsync(Action);
+
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData(nameof(ResultExtensions.Tap))]
+    [InlineData(nameof(ResultExtensions.TapError))]
+    public void SyncTap_WithAsyncAction_IsCompileError(string name)
+    {
+        var overload = Assert.Single(typeof(ResultExtensions).GetMethods(), m =>
+            m.Name == name && m.GetParameters()[1].ParameterType.Name.StartsWith("Func"));
+
+        var obsolete = (ObsoleteAttribute)Attribute.GetCustomAttribute(overload, typeof(ObsoleteAttribute))!;
+        Assert.True(obsolete.IsError);
+    }
+
+    private static readonly Error Boom = Error.Failure("Boom", "boom");
+
+    [Fact]
+    public void MapError_TransformsOnlyFailures()
+    {
+        Assert.Equal("Mapped", Result<int>.Failure(Boom).MapError(_ => Error.Conflict("Mapped", "m")).Error.Code);
+        Assert.Equal(1, Result<int>.Success(1).MapError(_ => throw new InvalidOperationException()).Value);
+    }
+
+    [Fact]
+    public async Task AsyncChain_OnSuccess_RunsEveryStep()
+    {
+        var text = await Task.FromResult(Result<int>.Success(5))
+            .EnsureAsync(x => x > 1, Boom)
+            .MapAsync(x => x * 2)
+            .BindAsync(async x => { await Task.Yield(); return Result<string>.Success($"n{x}"); })
+            .MatchAsync(v => v, e => e.Code);
+
+        Assert.Equal("n10", text);
+    }
+
+    [Fact]
+    public async Task AsyncChain_AfterFailure_SkipsLaterStepsAndKeepsFirstError()
+    {
+        var calls = 0;
+
+        var code = await Task.FromResult(Result<int>.Success(5))
+            .EnsureAsync(x => x > 10, Boom)
+            .EnsureAsync(_ => { calls++; return false; }, Error.Failure("Second", "second"))
+            .MapAsync(x => { calls++; return x; })
+            .BindAsync(x => { calls++; return Task.FromResult(Result<int>.Success(x)); })
+            .TapAsync(_ => { calls++; return Task.CompletedTask; })
+            .MatchAsync(_ => "ok", e => e.Code);
+
+        Assert.Equal("Boom", code);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task BindAsync_PropagatesFailureOfNextStep()
+    {
+        var result = await Task.FromResult(Result<int>.Success(5))
+            .BindAsync(_ => Task.FromResult(Result<string>.Failure(Boom)));
+
+        Assert.Equal(Boom, result.Error);
     }
 }

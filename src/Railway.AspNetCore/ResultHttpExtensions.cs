@@ -16,7 +16,10 @@ public static class ResultHttpExtensions
     public static IResult ToHttpResult<T>(this Result<T> result) =>
         result.IsSuccess
             ? Results.Ok(result.Value)
-            : ToProblem(result.Error);
+            : Results.Problem(
+                detail: result.Error.Message,
+                statusCode: MapStatusCode(result.Error.Type),
+                title: result.Error.Code);
 
     public static IResult ToHttpResult<T>(this ValidationResult<T> result)
     {
@@ -53,16 +56,12 @@ public static class ResultHttpExtensions
 
     // ---- mapping condiviso ----
 
-    private static IResult ToProblem(Error error) =>
-        Results.Problem(detail: error.Message, statusCode: MapStatusCode(error.Type), title: error.Code);
-
     private static int MapStatusCode(ErrorType type) => type switch
     {
         ErrorType.Validation => StatusCodes.Status400BadRequest,
         ErrorType.NotFound => StatusCodes.Status404NotFound,
         ErrorType.Conflict => StatusCodes.Status409Conflict,
         ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
-        ErrorType.Unexpected => StatusCodes.Status500InternalServerError,
         _ => StatusCodes.Status500InternalServerError,
     };
 }

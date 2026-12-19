@@ -6,8 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Railway.Core\Railway.Core.csproj" />
-    <ProjectReference Include="..\..\src\Railway.Validation\Railway.Validation.csproj" />
     <ProjectReference Include="..\..\src\Railway.AspNetCore\Railway.AspNetCore.csproj" />
   </ItemGroup>
 

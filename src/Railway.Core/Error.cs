@@ -6,6 +6,13 @@ namespace Railway.Core;
 /// </summary>
 public readonly record struct Error(string Code, string Message, ErrorType Type = ErrorType.Failure)
 {
+    // Vuoto è salvato come null, così default(Error) espone stringhe vuote ed è uguale a None.
+    private readonly string? _code = Code is "" ? null : Code;
+    private readonly string? _message = Message is "" ? null : Message;
+
+    public string Code { get => _code ?? string.Empty; init => _code = value is "" ? null : value; }
+    public string Message { get => _message ?? string.Empty; init => _message = value is "" ? null : value; }
+
     /// <summary>Rappresenta "nessun errore". Usato internamente come valore di default per un Result riuscito.</summary>
     public static readonly Error None = new(string.Empty, string.Empty, ErrorType.Failure);
 

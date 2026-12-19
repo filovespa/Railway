@@ -1,4 +1,3 @@
-using Railway.Core;
 using Xunit;
 
 namespace Railway.Core.Tests;
@@ -30,5 +29,21 @@ public class MaybeTests
 
         Assert.True(result.IsFailure);
         Assert.Equal("Item.NotFound", result.Error.Code);
+    }
+
+    [Fact]
+    public void Some_RejectsNull() =>
+        Assert.Throws<ArgumentNullException>(() => Maybe<string>.Some(null!));
+
+    [Fact]
+    public void Map_ReturningNull_GivesNone() =>
+        Assert.True(Maybe<string>.Some("x").Map(_ => (string?)null).HasNoValue);
+
+    [Fact]
+    public void Where_KeepsValueOnlyWhenPredicateMatches()
+    {
+        Assert.Equal(5, Maybe<int>.Some(5).Where(x => x > 1).Value);
+        Assert.True(Maybe<int>.Some(5).Where(x => x > 10).HasNoValue);
+        Assert.True(Maybe<int>.None().Where(_ => throw new InvalidOperationException()).HasNoValue);
     }
 }
