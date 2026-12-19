@@ -5,7 +5,6 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>14.0</LangVersion>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-    <PackageId>Railway.Analyzers</PackageId>
     <Description>Analyzer Roslyn per Railway: segnala i Result ignorati e i Value letti senza controllo.</Description>
     <DevelopmentDependency>true</DevelopmentDependency>
     <IncludeBuildOutput>false</IncludeBuildOutput>

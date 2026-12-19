@@ -15,6 +15,7 @@
     <Project Path="src/Railway.EntityFrameworkCore/Railway.EntityFrameworkCore.csproj" />
     <Project Path="src/Railway.FluentValidation/Railway.FluentValidation.csproj" />
     <Project Path="src/Railway.Testing/Railway.Testing.csproj" />
+    <Project Path="src/Railway.Analyzers/Railway.Analyzers.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Railway.Core.Tests/Railway.Core.Tests.csproj" />
@@ -25,6 +26,7 @@
     <Project Path="tests/Railway.EntityFrameworkCore.Tests/Railway.EntityFrameworkCore.Tests.csproj" />
     <Project Path="tests/Railway.FluentValidation.Tests/Railway.FluentValidation.Tests.csproj" />
     <Project Path="tests/Railway.Testing.Tests/Railway.Testing.Tests.csproj" />
+    <Project Path="tests/Railway.Analyzers.Tests/Railway.Analyzers.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Railway.Sample.WebApi/Railway.Sample.WebApi.csproj" />

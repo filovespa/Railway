@@ -124,7 +124,10 @@ public class ResultUsageAnalyzerTests
     [InlineData("await parameter.TapAsync(x => Task.CompletedTask);")]
     [InlineData("var task = SaveAsync(1); await task.TapAsync(x => Log(x));")]
     [InlineData("ResultExtensions.Tap(action: x => Log(x), result: parameter);")]
-    public async Task TapOnStoredResult_IsNotReported(string statement) =>
+    [InlineData("parameter.Tap(x => Log(x)).Tap(x => Log(x));")]
+    [InlineData("Save(1).TapError(Log).Tap(x => Log(x));")]
+    [InlineData("await SaveAsync(1).TapErrorAsync(Log).TapAsync(x => Log(x));")]
+    public async Task TapOnStoredOrHandledResult_IsNotReported(string statement) =>
         Assert.Empty(await AnalyzeStatement(statement));
 
     [Fact]

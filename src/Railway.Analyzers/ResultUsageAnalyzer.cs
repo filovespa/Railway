@@ -76,7 +76,7 @@ public sealed class ResultUsageAnalyzer : DiagnosticAnalyzer
         lastCall is IInvocationOperation call && call.TargetMethod.Name switch
         {
             "TapError" or "TapErrorAsync" => true,
-            "Tap" or "TapAsync" => ReferencedSymbol(ReceiverOf(call)) is not null,
+            "Tap" or "TapAsync" => ReferencedSymbol(ReceiverOf(call)) is not null || IsHandled(SourceOf(ReceiverOf(call))),
             _ => false,
         };
 

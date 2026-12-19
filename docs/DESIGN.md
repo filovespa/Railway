@@ -24,6 +24,7 @@ Railway.slnx
   Railway.EntityFrameworkCore/ -> riga non trovata e salvataggio concorrente come Result
   Railway.FluentValidation/  -> validator di FluentValidation -> ValidationResult
   Railway.Testing/           -> asserzioni senza dipendenze da un framework di test
+  Railway.Analyzers/         -> regole Roslyn RW0001 e RW0002, solo in compilazione
 /tests
   Railway.<Modulo>.Tests/    -> uno per modulo
   Directory.Build.props      -> target e pacchetti xUnit condivisi
@@ -36,7 +37,7 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 
 ## 3. Target
 
-- Tutti i moduli: solo `net10.0`.
+- Tutti i moduli: solo `net10.0`. Unica eccezione Railway.Analyzers, `netstandard2.0`: Visual Studio carica gli analyzer in .NET Framework.
 - `Result<T>` come **readonly struct**: zero allocazioni heap nel percorso di successo.
 
 ## 4. Railway.Core — API surface
@@ -71,6 +72,7 @@ Un progetto = un pacchetto NuGet. Versionamento SemVer **indipendente per modulo
 - **Railway.EntityFrameworkCore**: `FirstOrErrorAsync(error)`; `SaveChangesResultAsync()` dà `Conflict` con codice `Db.Concurrency` se la riga è cambiata nel frattempo.
 - **Railway.FluentValidation**: `ValidateToResult`/`ValidateToResultAsync`, `ToValidationResult` per un esito già calcolato. Le eccezioni nelle regole si propagano, come in `Check.For`.
 - **Railway.Testing**: `ShouldBeSuccess`, `ShouldFail`, `ShouldFailWith`, `ShouldBe<TError>`, `ShouldBeSome`, `ShouldBeNone`.
+- **Railway.Analyzers**: `RW0001` (avviso) per un Result ignorato, si scarta in modo esplicito con `_ =`; `RW0002` (informazione) per un `Value` letto senza nessun controllo nello stesso membro.
 
 ## 8. Testing
 

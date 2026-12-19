@@ -14,10 +14,11 @@ Design doc completo: `docs/DESIGN.md`.
 - `src/Railway.EntityFrameworkCore` — `FirstOrErrorAsync` e `SaveChangesResultAsync`
 - `src/Railway.FluentValidation` — usa i validator di FluentValidation: `validator.ValidateToResult(model)`
 - `src/Railway.Testing` — asserzioni per qualsiasi framework di test: `result.ShouldBeSuccess()`, `result.ShouldFailWith("codice")`
+- `src/Railway.Analyzers` — avvisi in compilazione: `RW0001` Result ignorato, `RW0002` `Value` letto senza controllo
 - `samples/Railway.Sample.WebApi` — Minimal API di esempio, porta l'esempio Email del video nel nuovo SDK
 - `tests/` — xUnit, un progetto per modulo
 
-Tutti i moduli hanno come target `net10.0`.
+Tutti i moduli hanno come target `net10.0`, tranne Railway.Analyzers: gli analyzer devono essere `netstandard2.0`.
 
 ## Build
 
