@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.Analyzers.Tests;
 
@@ -52,87 +52,87 @@ public class ResultUsageAnalyzerTests
 
     // ---- RW0001 ----
 
-    [Theory]
-    [InlineData("Save(1);", "Save(1)")]
-    [InlineData("Validate(1);", "Validate(1)")]
-    [InlineData("SaveNullable(1);", "SaveNullable(1)")]
-    [InlineData("SaveAsync(1);", "SaveAsync(1)")]
-    [InlineData("await SaveAsync(1);", "await SaveAsync(1)")]
-    [InlineData("await ValidateAsync(1);", "await ValidateAsync(1)")]
-    [InlineData("SaveValueTask(1);", "SaveValueTask(1)")]
-    [InlineData("await SaveValueTask(1);", "await SaveValueTask(1)")]
-    [InlineData("await SaveAsync(1).ConfigureAwait(false);", "await SaveAsync(1).ConfigureAwait(false)")]
-    [InlineData("service?.Save(1);", "service?.Save(1)")]
-    [InlineData("if (flag) Save(1);", "Save(1)")]
-    [InlineData("for (Save(1); flag;) { }", "Save(1)")]
-    [InlineData("Func<Result<int>> save = () => 1; save();", "save()")]
-    [InlineData("Run(() => Save(1));", "Run(() => Save(1))")]
+        [TestMethod]
+        [DataRow("Save(1);", "Save(1)")]
+    [DataRow("Validate(1);", "Validate(1)")]
+    [DataRow("SaveNullable(1);", "SaveNullable(1)")]
+    [DataRow("SaveAsync(1);", "SaveAsync(1)")]
+    [DataRow("await SaveAsync(1);", "await SaveAsync(1)")]
+    [DataRow("await ValidateAsync(1);", "await ValidateAsync(1)")]
+    [DataRow("SaveValueTask(1);", "SaveValueTask(1)")]
+    [DataRow("await SaveValueTask(1);", "await SaveValueTask(1)")]
+    [DataRow("await SaveAsync(1).ConfigureAwait(false);", "await SaveAsync(1).ConfigureAwait(false)")]
+    [DataRow("service?.Save(1);", "service?.Save(1)")]
+    [DataRow("if (flag) Save(1);", "Save(1)")]
+    [DataRow("for (Save(1); flag;) { }", "Save(1)")]
+    [DataRow("Func<Result<int>> save = () => 1; save();", "save()")]
+    [DataRow("Run(() => Save(1));", "Run(() => Save(1))")]
     public async Task IgnoredResult_IsReported(string statement, string expected) =>
-        Assert.Equal([$"RW0001 {expected}"], await AnalyzeStatement(statement));
+        Assert.AreEqual([$"RW0001 {expected}"], await AnalyzeStatement(statement));
 
-    [Theory]
-    [InlineData("Action a = () => Save(1);", "Save(1)")]
-    [InlineData("Action<int> a = x => { Save(x); };", "Save(x)")]
-    [InlineData("Action a = async () => await SaveAsync(1);", "await SaveAsync(1)")]
-    [InlineData("Func<Task> f = async () => await SaveAsync(1);", "await SaveAsync(1)")]
-    [InlineData("new List<int>().ForEach(x => Save(x));", "Save(x)")]
-    [InlineData("void Local() => Save(1);", "Save(1)")]
-    [InlineData("async Task Local() => await SaveAsync(1);", "await SaveAsync(1)")]
+        [TestMethod]
+        [DataRow("Action a = () => Save(1);", "Save(1)")]
+    [DataRow("Action<int> a = x => { Save(x); };", "Save(x)")]
+    [DataRow("Action a = async () => await SaveAsync(1);", "await SaveAsync(1)")]
+    [DataRow("Func<Task> f = async () => await SaveAsync(1);", "await SaveAsync(1)")]
+    [DataRow("new List<int>().ForEach(x => Save(x));", "Save(x)")]
+    [DataRow("void Local() => Save(1);", "Save(1)")]
+    [DataRow("async Task Local() => await SaveAsync(1);", "await SaveAsync(1)")]
     public async Task IgnoredResult_InVoidLambdaOrLocalFunction_IsReported(string statement, string expected) =>
-        Assert.Equal([$"RW0001 {expected}"], await AnalyzeStatement(statement));
+        Assert.AreEqual([$"RW0001 {expected}"], await AnalyzeStatement(statement));
 
-    [Theory]
-    [InlineData("Save(1).Map(x => x + 1);", "Save(1).Map(x => x + 1)")]
-    [InlineData("Save(1).TapError(Log).Map(x => x + 1);", "Save(1).TapError(Log).Map(x => x + 1)")]
-    [InlineData("Save(1).Tap(x => Log(x));", "Save(1).Tap(x => Log(x))")]
-    [InlineData("await SaveAsync(1).TapAsync(x => Log(x));", "await SaveAsync(1).TapAsync(x => Log(x))")]
-    [InlineData("parameter.Map(x => x + 1);", "parameter.Map(x => x + 1)")]
+        [TestMethod]
+        [DataRow("Save(1).Map(x => x + 1);", "Save(1).Map(x => x + 1)")]
+    [DataRow("Save(1).TapError(Log).Map(x => x + 1);", "Save(1).TapError(Log).Map(x => x + 1)")]
+    [DataRow("Save(1).Tap(x => Log(x));", "Save(1).Tap(x => Log(x))")]
+    [DataRow("await SaveAsync(1).TapAsync(x => Log(x));", "await SaveAsync(1).TapAsync(x => Log(x))")]
+    [DataRow("parameter.Map(x => x + 1);", "parameter.Map(x => x + 1)")]
     public async Task IgnoredChain_IsReported(string statement, string expected) =>
-        Assert.Equal([$"RW0001 {expected}"], await AnalyzeStatement(statement));
+        Assert.AreEqual([$"RW0001 {expected}"], await AnalyzeStatement(statement));
 
-    [Theory]
-    [InlineData("_ = Save(1);")]
-    [InlineData("_ = SaveAsync(1);")]
-    [InlineData("_ = await SaveAsync(1);")]
-    [InlineData("Action a = () => _ = Save(1);")]
-    [InlineData("Result<int> saved; saved = Save(1);")]
-    [InlineData("Func<Result<int>> f = () => Save(1);")]
-    [InlineData("Func<Task<Result<int>>> f = () => SaveAsync(1);")]
-    [InlineData("Result<int> Local() => Save(1);")]
-    [InlineData("Find(1);")]
-    [InlineData("await CountAsync();")]
-    [InlineData("Save(1).Match(x => x, e => 0);")]
-    [InlineData("Log(Save(1));")]
+        [TestMethod]
+        [DataRow("_ = Save(1);")]
+    [DataRow("_ = SaveAsync(1);")]
+    [DataRow("_ = await SaveAsync(1);")]
+    [DataRow("Action a = () => _ = Save(1);")]
+    [DataRow("Result<int> saved; saved = Save(1);")]
+    [DataRow("Func<Result<int>> f = () => Save(1);")]
+    [DataRow("Func<Task<Result<int>>> f = () => SaveAsync(1);")]
+    [DataRow("Result<int> Local() => Save(1);")]
+    [DataRow("Find(1);")]
+    [DataRow("await CountAsync();")]
+    [DataRow("Save(1).Match(x => x, e => 0);")]
+    [DataRow("Log(Save(1));")]
     public async Task UsedOrDiscardedResult_IsNotReported(string statement) =>
-        Assert.Empty(await AnalyzeStatement(statement));
+        Assert.AreEqual(0, (await AnalyzeStatement(statement)).Length);
 
-    [Theory]
-    [InlineData("Save(1).TapError(Log);")]
-    [InlineData("Save(1).Tap(x => Log(x)).TapError(Log);")]
-    [InlineData("await SaveAsync(1).TapErrorAsync(Log);")]
-    [InlineData("await SaveAsync(1).TapErrorAsync(Log).ConfigureAwait(false);")]
-    [InlineData("SaveAsync(1).TapErrorAsync(Log);")]
-    [InlineData("service?.Save(1).TapError(Log);")]
-    [InlineData("Action a = () => Save(1).TapError(Log);")]
+        [TestMethod]
+        [DataRow("Save(1).TapError(Log);")]
+    [DataRow("Save(1).Tap(x => Log(x)).TapError(Log);")]
+    [DataRow("await SaveAsync(1).TapErrorAsync(Log);")]
+    [DataRow("await SaveAsync(1).TapErrorAsync(Log).ConfigureAwait(false);")]
+    [DataRow("SaveAsync(1).TapErrorAsync(Log);")]
+    [DataRow("service?.Save(1).TapError(Log);")]
+    [DataRow("Action a = () => Save(1).TapError(Log);")]
     public async Task ChainEndingWithTapError_IsNotReported(string statement) =>
-        Assert.Empty(await AnalyzeStatement(statement));
+        Assert.AreEqual(0, (await AnalyzeStatement(statement)).Length);
 
-    [Theory]
-    [InlineData("var local = Save(1); local.Tap(x => Log(x));")]
-    [InlineData("parameter.Tap(x => Log(x));")]
-    [InlineData("_field.Tap(x => Log(x));")]
-    [InlineData("service.Current.Tap(x => Log(x));")]
-    [InlineData("await parameter.TapAsync(x => Task.CompletedTask);")]
-    [InlineData("var task = SaveAsync(1); await task.TapAsync(x => Log(x));")]
-    [InlineData("ResultExtensions.Tap(action: x => Log(x), result: parameter);")]
-    [InlineData("var task = SaveAsync(1); (await task).Tap(x => Log(x));")]
-    [InlineData("parameter.Tap(x => Log(x)).Tap(x => Log(x));")]
-    [InlineData("Save(1).TapError(Log).Tap(x => Log(x));")]
-    [InlineData("await SaveAsync(1).TapErrorAsync(Log).TapAsync(x => Log(x));")]
+        [TestMethod]
+        [DataRow("var local = Save(1); local.Tap(x => Log(x));")]
+    [DataRow("parameter.Tap(x => Log(x));")]
+    [DataRow("_field.Tap(x => Log(x));")]
+    [DataRow("service.Current.Tap(x => Log(x));")]
+    [DataRow("await parameter.TapAsync(x => Task.CompletedTask);")]
+    [DataRow("var task = SaveAsync(1); await task.TapAsync(x => Log(x));")]
+    [DataRow("ResultExtensions.Tap(action: x => Log(x), result: parameter);")]
+    [DataRow("var task = SaveAsync(1); (await task).Tap(x => Log(x));")]
+    [DataRow("parameter.Tap(x => Log(x)).Tap(x => Log(x));")]
+    [DataRow("Save(1).TapError(Log).Tap(x => Log(x));")]
+    [DataRow("await SaveAsync(1).TapErrorAsync(Log).TapAsync(x => Log(x));")]
     public async Task TapOnStoredOrHandledResult_IsNotReported(string statement) =>
-        Assert.Empty(await AnalyzeStatement(statement));
+        Assert.AreEqual(0, (await AnalyzeStatement(statement)).Length);
 
-    [Fact]
+    [TestMethod]
     public async Task IgnoredResult_InExpressionBodiedMembers_IsReported()
     {
         const string code = """
@@ -144,67 +144,67 @@ public class ResultUsageAnalyzerTests
             }
             """;
 
-        Assert.Equal(
+        Assert.AreEqual(
             ["RW0001 Api.Save(1)", "RW0001 Api.Save(2)", "RW0001 Api.Save(value)"], await Analyze(Usings + code + Api));
     }
 
     // ---- RW0002 ----
 
-    [Theory]
-    [InlineData("Use(Save(1).Value);", "Save(1).Value")]
-    [InlineData("Use(Validate(1).Value);", "Validate(1).Value")]
-    [InlineData("Use(Find(1).Value);", "Find(1).Value")]
-    [InlineData("Use((await SaveAsync(1)).Value);", "(await SaveAsync(1)).Value")]
-    [InlineData("Use((await FindAsync(1).ConfigureAwait(false)).Value);", "(await FindAsync(1).ConfigureAwait(false)).Value")]
-    [InlineData("if (Save(1).IsSuccess) Use(Save(1).Value);", "Save(1).Value")]
-    [InlineData("var local = Save(1); Use(local.Value);", "local.Value")]
-    [InlineData("var local = Find(1); Use(local.Value);", "local.Value")]
-    [InlineData("Use(parameter.Value);", "parameter.Value")]
-    [InlineData("Use(_field.Value);", "_field.Value")]
-    [InlineData("Use(service.Current.Value);", "service.Current.Value")]
-    [InlineData("var other = Save(1); if (other.IsSuccess) Use(parameter.Value);", "parameter.Value")]
-    [InlineData("Func<int> f = () => parameter.Value;", "parameter.Value")]
-    [InlineData("Use(new[] { parameter }.Select(r => r.Value));", "r.Value")]
+        [TestMethod]
+        [DataRow("Use(Save(1).Value);", "Save(1).Value")]
+    [DataRow("Use(Validate(1).Value);", "Validate(1).Value")]
+    [DataRow("Use(Find(1).Value);", "Find(1).Value")]
+    [DataRow("Use((await SaveAsync(1)).Value);", "(await SaveAsync(1)).Value")]
+    [DataRow("Use((await FindAsync(1).ConfigureAwait(false)).Value);", "(await FindAsync(1).ConfigureAwait(false)).Value")]
+    [DataRow("if (Save(1).IsSuccess) Use(Save(1).Value);", "Save(1).Value")]
+    [DataRow("var local = Save(1); Use(local.Value);", "local.Value")]
+    [DataRow("var local = Find(1); Use(local.Value);", "local.Value")]
+    [DataRow("Use(parameter.Value);", "parameter.Value")]
+    [DataRow("Use(_field.Value);", "_field.Value")]
+    [DataRow("Use(service.Current.Value);", "service.Current.Value")]
+    [DataRow("var other = Save(1); if (other.IsSuccess) Use(parameter.Value);", "parameter.Value")]
+    [DataRow("Func<int> f = () => parameter.Value;", "parameter.Value")]
+    [DataRow("Use(new[] { parameter }.Select(r => r.Value));", "r.Value")]
     public async Task UncheckedValue_IsReported(string statement, string expected) =>
-        Assert.Equal([$"RW0002 {expected}"], await AnalyzeStatement(statement));
+        Assert.AreEqual([$"RW0002 {expected}"], await AnalyzeStatement(statement));
 
-    [Theory]
-    [InlineData("var local = Save(1); if (local.IsSuccess) Use(local.Value);")]
-    [InlineData("var local = Validate(1); if (local.IsFailure) return; Use(local.Value);")]
-    [InlineData("var local = Find(1); if (local.HasValue) Use(local.Value);")]
-    [InlineData("var local = Find(1); Use(local.HasNoValue ? 0 : local.Value);")]
-    [InlineData("if (_field.IsSuccess) Use(_field.Value);")]
-    [InlineData("if (service.Current.IsSuccess) Use(service.Current.Value);")]
-    [InlineData("if (parameter.IsFailure) return; Func<int> f = () => parameter.Value;")]
-    [InlineData("Use(new[] { parameter }.First(r => r.IsSuccess).Value);")]
-    [InlineData("int Local() => parameter.Value; if (parameter.IsSuccess) Use(Local());")]
-    [InlineData("var task = SaveAsync(1); if ((await task).IsSuccess) Use((await task).Value);")]
-    [InlineData("if (parameter is { IsSuccess: true }) Use(parameter.Value);")]
-    [InlineData("if (parameter is { IsSuccess: true, Value: var value }) Use(value);")]
-    [InlineData("Use(Save(1) switch { { IsSuccess: true, Value: var value } => value, _ => 0 });")]
+        [TestMethod]
+        [DataRow("var local = Save(1); if (local.IsSuccess) Use(local.Value);")]
+    [DataRow("var local = Validate(1); if (local.IsFailure) return; Use(local.Value);")]
+    [DataRow("var local = Find(1); if (local.HasValue) Use(local.Value);")]
+    [DataRow("var local = Find(1); Use(local.HasNoValue ? 0 : local.Value);")]
+    [DataRow("if (_field.IsSuccess) Use(_field.Value);")]
+    [DataRow("if (service.Current.IsSuccess) Use(service.Current.Value);")]
+    [DataRow("if (parameter.IsFailure) return; Func<int> f = () => parameter.Value;")]
+    [DataRow("Use(new[] { parameter }.First(r => r.IsSuccess).Value);")]
+    [DataRow("int Local() => parameter.Value; if (parameter.IsSuccess) Use(Local());")]
+    [DataRow("var task = SaveAsync(1); if ((await task).IsSuccess) Use((await task).Value);")]
+    [DataRow("if (parameter is { IsSuccess: true }) Use(parameter.Value);")]
+    [DataRow("if (parameter is { IsSuccess: true, Value: var value }) Use(value);")]
+    [DataRow("Use(Save(1) switch { { IsSuccess: true, Value: var value } => value, _ => 0 });")]
     public async Task CheckedValue_IsNotReported(string statement) =>
-        Assert.Empty(await AnalyzeStatement(statement));
+        Assert.AreEqual(0, (await AnalyzeStatement(statement)).Length);
 
-    [Theory]
-    [InlineData("Use(results.Where(r => r.IsSuccess).Select(r => r.Value));")]
-    [InlineData("foreach (var r in results.Where(x => x.IsSuccess)) Use(r.Value);")]
-    [InlineData("Use(from r in results where r.IsSuccess select r.Value);")]
-    [InlineData("Use(from x in new[] { 1 } let r = Save(x) where r.IsSuccess select r.Value);")]
-    [InlineData("if (results[0].IsSuccess) Use(results[0].Value);")]
-    [InlineData("if (results.All(r => r.IsSuccess)) Use(results[0].Value);")]
+        [TestMethod]
+        [DataRow("Use(results.Where(r => r.IsSuccess).Select(r => r.Value));")]
+    [DataRow("foreach (var r in results.Where(x => x.IsSuccess)) Use(r.Value);")]
+    [DataRow("Use(from r in results where r.IsSuccess select r.Value);")]
+    [DataRow("Use(from x in new[] { 1 } let r = Save(x) where r.IsSuccess select r.Value);")]
+    [DataRow("if (results[0].IsSuccess) Use(results[0].Value);")]
+    [DataRow("if (results.All(r => r.IsSuccess)) Use(results[0].Value);")]
     public async Task ValueOfCheckedSequence_IsNotReported(string statement) =>
-        Assert.Empty(await AnalyzeStatement(statement));
+        Assert.AreEqual(0, (await AnalyzeStatement(statement)).Length);
 
-    [Theory]
-    [InlineData("Use(nameof(parameter.Value));")]
-    [InlineData("int? number = 1; Use(number.Value);")]
-    [InlineData("Use(new KeyValuePair<int, int>(1, 1).Value);")]
-    [InlineData("Use(Unit.Value);")]
-    [InlineData("Use(Save(1).Match(x => x, e => 0));")]
+        [TestMethod]
+        [DataRow("Use(nameof(parameter.Value));")]
+    [DataRow("int? number = 1; Use(number.Value);")]
+    [DataRow("Use(new KeyValuePair<int, int>(1, 1).Value);")]
+    [DataRow("Use(Unit.Value);")]
+    [DataRow("Use(Save(1).Match(x => x, e => 0));")]
     public async Task OtherValues_AreNotReported(string statement) =>
-        Assert.Empty(await AnalyzeStatement(statement));
+        Assert.AreEqual(0, (await AnalyzeStatement(statement)).Length);
 
-    [Fact]
+    [TestMethod]
     public async Task UncheckedValue_InFieldAndPropertyInitializers_IsReported()
     {
         const string code = """
@@ -216,14 +216,14 @@ public class ResultUsageAnalyzerTests
             }
             """;
 
-        Assert.Equal(
+        Assert.AreEqual(
             ["RW0002 Api.Save(1).Value", "RW0002 Api.Find(2).Value", "RW0002 Api.Validate(3).Value"],
             await Analyze(Usings + code + Api));
     }
 
     // ---- Tutto il resto ----
 
-    [Fact]
+    [TestMethod]
     public async Task TopLevelStatements_AreAnalyzed()
     {
         const string code = """
@@ -235,16 +235,16 @@ public class ResultUsageAnalyzerTests
             Api.Use(saved.IsSuccess ? saved.Value : 0);
             """;
 
-        Assert.Equal(
+        Assert.AreEqual(
             ["RW0001 Api.Save(2)", "RW0001 await Api.SaveAsync(3)", "RW0002 found.Value"],
             await Analyze(Usings + code + Api, OutputKind.ConsoleApplication));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task GeneratedCode_IsSkipped() =>
-        Assert.Empty(await Analyze("// <auto-generated/>\n#nullable enable\n" + Usings + "class C { void M() => Api.Save(Api.Save(1).Value); }" + Api));
+        TestAssert.Empty(await Analyze("// <auto-generated/>\n#nullable enable\n" + Usings + "class C { void M() => Api.Save(Api.Save(1).Value); }" + Api));
 
-    [Fact]
+    [TestMethod]
     public async Task WithoutRailway_SameNamesAreIgnored()
     {
         const string code = """
@@ -258,16 +258,16 @@ public class ResultUsageAnalyzerTests
             }
             """;
 
-        Assert.Empty(await Analyze(code, withRailway: false));
+        Assert.AreEqual(0, (await Analyze(code, withRailway: false)).Length);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task CoreWithoutValidation_IsAnalyzed() =>
-        Assert.Equal(
+        Assert.AreEqual(
             ["RW0001 M(1)"],
             await Analyze("class C { Railway.Core.Result<int> M(int x) => x; void N() => M(1); }", withValidation: false));
 
-    [Fact]
+    [TestMethod]
     public async Task IncompleteCode_NeverThrows()
     {
         const string code = Usings + """
@@ -287,7 +287,7 @@ public class ResultUsageAnalyzerTests
 
         // Il codice mentre viene scritto: troncato dopo ogni token. Un'eccezione dell'analyzer diventa AD0001.
         foreach (var token in CSharpSyntaxTree.ParseText(code).GetRoot().DescendantTokens())
-            Assert.DoesNotContain(
+            TestAssert.DoesNotContain(
                 await Analyze(code[..token.Span.End], mustCompile: false),
                 diagnostic => diagnostic.StartsWith("AD", StringComparison.Ordinal));
     }
@@ -325,7 +325,7 @@ public class ResultUsageAnalyzerTests
             new CSharpCompilationOptions(kind, nullableContextOptions: NullableContextOptions.Enable));
 
         if (mustCompile)
-            Assert.Empty(compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+            Assert.AreEqual(0, compilation.GetDiagnostics().Count(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
 
         var diagnostics = await compilation
             .WithAnalyzers([new ResultUsageAnalyzer()])

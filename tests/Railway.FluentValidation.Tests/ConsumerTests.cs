@@ -2,7 +2,7 @@ using FluentValidation;
 using Railway.Core;
 using Railway.FluentValidation;
 using Railway.Validation;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 // Fuori da Railway.*, come il codice di chi usa la libreria: il test è anche che questo file compili.
 namespace Consumer.Tests;
@@ -29,40 +29,40 @@ public class ConsumerTests
                 await new PaymentValidator().ValidateToResultAsync(payment))
             .Map((c, p) => new Order(c, p));
 
-    [Fact]
+    [TestMethod]
     public async Task Combine_BuildsTheOrder_WhenBothAreValid()
     {
         var order = await CreateOrder(new Customer("Ada"), new Payment(10));
 
-        Assert.Equal(new Order(new Customer("Ada"), new Payment(10)), order.Value);
+        Assert.AreEqual(new Order(new Customer("Ada"), new Payment(10)), order.Value);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task Combine_CollectsTheErrorsOfBothValidators()
     {
         var order = await CreateOrder(new Customer(""), new Payment(0));
 
-        Assert.Equal(["Name", "Amount"], order.Errors.Select(e => e.Field));
-        Assert.All(order.Errors, e => Assert.Equal(ErrorType.Validation, e.Type));
+        Assert.AreEqual(["Name", "Amount"], order.Errors.Select(e => e.Field));
+        TestAssert.All(order.Errors, e => Assert.AreEqual(ErrorType.Validation, e.Type));
     }
 
-    [Fact]
+    [TestMethod]
     public void FluentValidator_CombinesWithARailwayCheck()
     {
         var quantity = Check.For(0).EnsureAll(q => q > 0, Error.Validation("Quantity", "must be positive", "Quantity")).Build();
 
         var result = Check.Combine(new CustomerValidator().ValidateToResult(new Customer("")), quantity);
 
-        Assert.Equal(["Name", "Quantity"], result.Errors.Select(e => e.Field));
+        Assert.AreEqual(["Name", "Quantity"], result.Errors.Select(e => e.Field));
     }
 
-    [Fact]
+    [TestMethod]
     public void ValidatorInjectedAsInterface_InfersTheModelType()
     {
         IValidator<Customer> validator = new CustomerValidator();
 
         ValidationResult<Customer> result = validator.ValidateToResult(new Customer("Ada"));
 
-        Assert.True(result.IsSuccess);
+        Assert.IsTrue(result.IsSuccess);
     }
 }

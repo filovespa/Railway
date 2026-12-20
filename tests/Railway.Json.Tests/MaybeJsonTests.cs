@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Railway.Core;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.Json.Tests;
 
@@ -10,57 +10,57 @@ public class MaybeJsonTests
 
     private sealed record Contact(string Name, Maybe<string> Email, Maybe<int> Age);
 
-    [Fact]
+    [TestMethod]
     public void Some_IsTheBareValue()
     {
-        Assert.Equal("5", JsonSerializer.Serialize(Maybe<int>.Some(5), Options));
-        Assert.Equal(Maybe<int>.Some(5), JsonSerializer.Deserialize<Maybe<int>>("5", Options));
-        Assert.Equal(Maybe<string>.Some(""), JsonSerializer.Deserialize<Maybe<string>>("\"\"", Options));
+        Assert.AreEqual("5", JsonSerializer.Serialize(Maybe<int>.Some(5), Options));
+        Assert.AreEqual(Maybe<int>.Some(5), JsonSerializer.Deserialize<Maybe<int>>("5", Options));
+        Assert.AreEqual(Maybe<string>.Some(""), JsonSerializer.Deserialize<Maybe<string>>("\"\"", Options));
     }
 
-    [Fact]
+    [TestMethod]
     public void None_IsNull()
     {
-        Assert.Equal("null", JsonSerializer.Serialize(Maybe<int>.None(), Options));
-        Assert.Equal(Maybe<int>.None(), JsonSerializer.Deserialize<Maybe<int>>("null", Options));
-        Assert.Equal(Maybe<string>.None(), JsonSerializer.Deserialize<Maybe<string>>("null", Options));
+        Assert.AreEqual("null", JsonSerializer.Serialize(Maybe<int>.None(), Options));
+        Assert.AreEqual(Maybe<int>.None(), JsonSerializer.Deserialize<Maybe<int>>("null", Options));
+        Assert.AreEqual(Maybe<string>.None(), JsonSerializer.Deserialize<Maybe<string>>("null", Options));
     }
 
-    [Fact]
+    [TestMethod]
     public void Property_RoundTrips()
     {
         var contact = new Contact("Ada", Maybe<string>.Some("ada@x.it"), Maybe<int>.None());
 
         var json = JsonSerializer.Serialize(contact, Options);
 
-        Assert.Equal("""{"Name":"Ada","Email":"ada@x.it","Age":null}""", json);
-        Assert.Equal(contact, JsonSerializer.Deserialize<Contact>(json, Options));
+        Assert.AreEqual("""{"Name":"Ada","Email":"ada@x.it","Age":null}""", json);
+        Assert.AreEqual(contact, JsonSerializer.Deserialize<Contact>(json, Options));
     }
 
-    [Fact]
+    [TestMethod]
     public void MissingProperty_IsNone()
     {
         var contact = JsonSerializer.Deserialize<Contact>("""{"Name":"Ada"}""", Options)!;
 
-        Assert.True(contact.Email.HasNoValue);
-        Assert.True(contact.Age.HasNoValue);
+        Assert.IsTrue(contact.Email.HasNoValue);
+        Assert.IsTrue(contact.Age.HasNoValue);
     }
 
-    [Fact]
+    [TestMethod]
     public void Array_KeepsEmptyItems()
     {
         Maybe<int>[] items = [Maybe<int>.Some(1), Maybe<int>.None(), Maybe<int>.Some(3)];
 
         var json = JsonSerializer.Serialize(items, Options);
 
-        Assert.Equal("[1,null,3]", json);
-        Assert.Equal(items, JsonSerializer.Deserialize<Maybe<int>[]>(json, Options));
+        Assert.AreEqual("[1,null,3]", json);
+        Assert.AreEqual(items, JsonSerializer.Deserialize<Maybe<int>[]>(json, Options));
     }
 
-    [Theory]
-    [InlineData("\"x\"")]
-    [InlineData("{}")]
-    [InlineData("")]
+        [TestMethod]
+        [DataRow("\"x\"")]
+    [DataRow("{}")]
+    [DataRow("")]
     public void WrongToken_Throws(string json) =>
-        Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize<Maybe<int>>(json, Options));
+        Assert.ThrowsException<JsonException>(() => JsonSerializer.Deserialize<Maybe<int>>(json, Options));
 }

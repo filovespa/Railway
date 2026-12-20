@@ -1,6 +1,6 @@
 using Railway.Core;
 using Railway.Validation;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.Testing.Tests;
 
@@ -10,31 +10,31 @@ public class RailwayAssertionsTests
 
     private static readonly Error NotFound = Error.NotFound("Order.NotFound", "Ordine inesistente");
 
-    [Fact]
+    [TestMethod]
     public void ShouldBeSuccess_ReturnsValue()
     {
-        Assert.Equal(5, Result.Success(5).ShouldBeSuccess());
-        Assert.Equal(5, ValidationResult<int>.Success(5).ShouldBeSuccess());
-        Assert.Null(Result.Success<string?>(null).ShouldBeSuccess());
+        Assert.AreEqual(5, Result.Success(5).ShouldBeSuccess());
+        Assert.AreEqual(5, ValidationResult<int>.Success(5).ShouldBeSuccess());
+        Assert.IsNull(Result.Success<string?>(null).ShouldBeSuccess());
     }
 
-    [Fact]
+    [TestMethod]
     public void ShouldBeSuccess_OnFailure_ReportsTheActualError()
     {
         var exception = Fails(() => Result.Failure<int>(NotFound).ShouldBeSuccess());
 
-        Assert.Equal(
+        Assert.AreEqual(
             Lines("Atteso un successo, trovato:", "  - Error [Order.NotFound] Ordine inesistente (tipo NotFound)"),
             exception.Message);
-        Assert.Null(exception.InnerException);
+        Assert.IsNull(exception.InnerException);
     }
 
-    [Fact]
+    [TestMethod]
     public void ShouldBeSuccess_OnFailedValidation_ReportsEveryError()
     {
         var exception = Fails(() => Invalid(Error.Validation("A", "primo", "Email"), new InsufficientFunds(3)).ShouldBeSuccess());
 
-        Assert.Equal(
+        Assert.AreEqual(
             Lines(
                 "Atteso un successo, trovato:",
                 "  - Error [A] primo (tipo Validation, campo Email)",
@@ -42,115 +42,119 @@ public class RailwayAssertionsTests
             exception.Message);
     }
 
-    [Fact]
+    [TestMethod]
     public void DefaultResults_AreReportedAsNeverInitialized()
     {
-        Assert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldBeSuccess()).Message);
-        Assert.Contains("mai inizializzato", Fails(() => default(ValidationResult<int>).ShouldBeSuccess()).Message);
-        Assert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldFailWith("A")).Message);
-        Assert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldFail()).Message);
+        StringAssert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldBeSuccess()).Message);
+        StringAssert.Contains("mai inizializzato", Fails(() => default(ValidationResult<int>).ShouldBeSuccess()).Message);
+        StringAssert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldFailWith("A")).Message);
+        StringAssert.Contains("mai inizializzato", Fails(() => default(Result<int>).ShouldFail()).Message);
     }
 
-    [Fact]
-    public void StackTrace_StartsFromTheTest() =>
-        Assert.DoesNotContain("RailwayAssertions.", Fails(() => Result.Success(1).ShouldFail()).StackTrace);
+    [TestMethod]
+    public void StackTrace_StartsFromTheTest()
+    {
+        var stackTrace = Fails(() => Result.Success(1).ShouldFail()).StackTrace;
+        Assert.IsNotNull(stackTrace);
+        Assert.IsFalse(stackTrace.Contains("RailwayAssertions.", StringComparison.Ordinal));
+    }
 
-    [Fact]
+    [TestMethod]
     public void ExceptionError_KeepsOriginalExceptionAsInner()
     {
         var result = Result.Try(() => int.Parse("boom"));
-        var original = Assert.IsType<ExceptionError>(result.Error).Exception;
+        var original = TestAssert.IsType<ExceptionError>(result.Error).Exception;
 
-        Assert.Same(original, Fails(() => result.ShouldBeSuccess()).InnerException);
-        Assert.Same(original, Fails(() => result.ShouldFailWith("A")).InnerException);
-        Assert.Same(original, Fails(() => result.ShouldFail().ShouldBe<InsufficientFunds>()).InnerException);
-        Assert.Same(original, Fails(() => Invalid(NotFound, result.Error).ShouldBeSuccess()).InnerException);
-        Assert.Contains($"ExceptionError [Exception] {original.Message} (tipo Unexpected)", Fails(() => result.ShouldBeSuccess()).Message);
+        Assert.AreSame(original, Fails(() => result.ShouldBeSuccess()).InnerException);
+        Assert.AreSame(original, Fails(() => result.ShouldFailWith("A")).InnerException);
+        Assert.AreSame(original, Fails(() => result.ShouldFail().ShouldBe<InsufficientFunds>()).InnerException);
+        Assert.AreSame(original, Fails(() => Invalid(NotFound, result.Error).ShouldBeSuccess()).InnerException);
+        StringAssert.Contains($"ExceptionError [Exception] {original.Message} (tipo Unexpected)", Fails(() => result.ShouldBeSuccess()).Message);
     }
 
-    [Fact]
+    [TestMethod]
     public void ShouldFailWith_MatchingCode_ReturnsError() =>
-        Assert.Same(NotFound, Result.Failure<int>(NotFound).ShouldFailWith("Order.NotFound"));
+        Assert.AreSame(NotFound, Result.Failure<int>(NotFound).ShouldFailWith("Order.NotFound"));
 
-    [Theory]
-    [InlineData("Order.Conflict")]
-    [InlineData("order.notfound")]
-    [InlineData("")]
+        [TestMethod]
+        [DataRow("Order.Conflict")]
+    [DataRow("order.notfound")]
+    [DataRow("")]
     public void ShouldFailWith_OtherCode_ReportsBoth(string code)
     {
         var message = Fails(() => Result.Failure<int>(NotFound).ShouldFailWith(code)).Message;
 
-        Assert.StartsWith($"Atteso un fallimento con codice [{code}], trovato:", message);
-        Assert.Contains("[Order.NotFound] Ordine inesistente (tipo NotFound)", message);
+        StringAssert.StartsWith($"Atteso un fallimento con codice [{code}], trovato:", message);
+        StringAssert.Contains("[Order.NotFound] Ordine inesistente (tipo NotFound)", message);
     }
 
-    [Fact]
+    [TestMethod]
     public void FailureExpected_OnSuccess_ReportsTheValue()
     {
-        Assert.Equal("Atteso un fallimento, trovato un successo con valore 5.", Fails(() => Result.Success(5).ShouldFail()).Message);
-        Assert.Equal("Atteso un fallimento con codice [A], trovato un successo con valore \"\".", Fails(() => Result.Success("").ShouldFailWith("A")).Message);
-        Assert.Equal("Atteso un fallimento con codice [A], trovato un successo con valore null.", Fails(() => Result.Success<string?>(null).ShouldFailWith("A")).Message);
-        Assert.Equal(
+        Assert.AreEqual("Atteso un fallimento, trovato un successo con valore 5.", Fails(() => Result.Success(5).ShouldFail()).Message);
+        Assert.AreEqual("Atteso un fallimento con codice [A], trovato un successo con valore \"\".", Fails(() => Result.Success("").ShouldFailWith("A")).Message);
+        Assert.AreEqual("Atteso un fallimento con codice [A], trovato un successo con valore null.", Fails(() => Result.Success<string?>(null).ShouldFailWith("A")).Message);
+        Assert.AreEqual(
             "Atteso un fallimento con esattamente i codici [A, B], trovato un successo con valore 5.",
             Fails(() => ValidationResult<int>.Success(5).ShouldFailWith("A", "B")).Message);
     }
 
-    [Fact]
+    [TestMethod]
     public void ShouldFail_ThenShouldBe_ReturnsTypedError()
     {
         var result = Result.Failure<int>(new InsufficientFunds(12));
 
-        Assert.Equal(12, result.ShouldFail().ShouldBe<InsufficientFunds>().Missing);
+        Assert.AreEqual(12, result.ShouldFail().ShouldBe<InsufficientFunds>().Missing);
     }
 
-    [Fact]
+    [TestMethod]
     public void ShouldBe_OtherType_ReportsBoth()
     {
         var message = Fails(() => Result.Failure<int>(NotFound).ShouldFail().ShouldBe<InsufficientFunds>()).Message;
 
-        Assert.StartsWith("Atteso un errore di tipo InsufficientFunds, trovato:", message);
-        Assert.Contains("Error [Order.NotFound] Ordine inesistente (tipo NotFound)", message);
+        StringAssert.StartsWith("Atteso un errore di tipo InsufficientFunds, trovato:", message);
+        StringAssert.Contains("Error [Order.NotFound] Ordine inesistente (tipo NotFound)", message);
     }
 
-    [Fact]
+    [TestMethod]
     public void ShouldFailWith_Codes_IgnoresOrderAndReturnsErrorsInOriginalOrder()
     {
         var errors = Invalid(Code("B"), Code("A"), Code("B")).ShouldFailWith("A", "B", "B");
 
-        Assert.Equal(["B", "A", "B"], errors.Select(e => e.Code));
+        Assert.AreEqual(["B", "A", "B"], errors.Select(e => e.Code));
     }
 
-    [Theory]
-    [InlineData("A")]
-    [InlineData("A", "B", "C")]
-    [InlineData("A", "B", "B")]
-    [InlineData("A", "b")]
-    [InlineData]
+        [TestMethod]
+        [DataRow("A")]
+    [DataRow("A", "B", "C")]
+    [DataRow("A", "B", "B")]
+    [DataRow("A", "b")]
+    [DataRow]
     public void ShouldFailWith_CodesNotExactlyTheSame_ReportsBoth(params string[] codes)
     {
         var message = Fails(() => Invalid(Code("A"), Code("B")).ShouldFailWith(codes)).Message;
 
-        Assert.StartsWith($"Atteso un fallimento con esattamente i codici [{string.Join(", ", codes)}], trovato:", message);
-        Assert.Contains("Error [A] A (tipo Validation)", message);
-        Assert.Contains("Error [B] B (tipo Validation)", message);
+        StringAssert.StartsWith($"Atteso un fallimento con esattamente i codici [{string.Join(", ", codes)}], trovato:", message);
+        StringAssert.Contains("Error [A] A (tipo Validation)", message);
+        StringAssert.Contains("Error [B] B (tipo Validation)", message);
     }
 
-    [Fact]
+    [TestMethod]
     public void Maybe_MatchingState_Passes()
     {
-        Assert.Equal("x", Maybe<string>.Some("x").ShouldBeSome());
+        Assert.AreEqual("x", Maybe<string>.Some("x").ShouldBeSome());
         Maybe<int>.None().ShouldBeNone();
         default(Maybe<int>).ShouldBeNone();
     }
 
-    [Fact]
+    [TestMethod]
     public void Maybe_OppositeState_ReportsWhatWasFound()
     {
-        Assert.Equal("Atteso un valore (Some), trovato None.", Fails(() => Maybe<int>.None().ShouldBeSome()).Message);
-        Assert.Equal("Atteso None, trovato il valore 0.", Fails(() => Maybe<int>.Some(0).ShouldBeNone()).Message);
+        Assert.AreEqual("Atteso un valore (Some), trovato None.", Fails(() => Maybe<int>.None().ShouldBeSome()).Message);
+        Assert.AreEqual("Atteso None, trovato il valore 0.", Fails(() => Maybe<int>.Some(0).ShouldBeNone()).Message);
     }
 
-    private static RailwayAssertionException Fails(Action assertion) => Assert.Throws<RailwayAssertionException>(assertion);
+    private static RailwayAssertionException Fails(Action assertion) => Assert.ThrowsException<RailwayAssertionException>(assertion);
 
     private static Error Code(string code) => Error.Validation(code, code);
 

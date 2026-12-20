@@ -6,7 +6,7 @@ using System.Text.Json;
 using Railway.Core;
 using Railway.Http;
 using Railway.Json;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Railway.Http.Tests;
 
@@ -18,49 +18,49 @@ public class HttpResponseExtensionsTests
 
     // ---- successo ----
 
-    [Fact]
+    [TestMethod]
     public async Task Success_ReadsValue_WithWebDefaults()
     {
         var client = Responding(200, """{"id":"1","fullName":"Zoë"}""");
 
-        Assert.Equal(new Member(1, "Zoë"), (await client.GetAsync(Url).ReadResultAsync<Member>()).Value);
-        Assert.Equal(new Member(1, "Zoë"), (await client.PostAsJsonAsync(Url, 1).ReadValidationResultAsync<Member>()).Value);
+        Assert.AreEqual(new Member(1, "Zoë"), (await client.GetAsync(Url).ReadResultAsync<Member>()).Value);
+        Assert.AreEqual(new Member(1, "Zoë"), (await client.PostAsJsonAsync(Url, 1).ReadValidationResultAsync<Member>()).Value);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task Success_UsesGivenOptions()
     {
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
         var result = await Responding(200, """{"id":1,"full_name":"Ann"}""").GetAsync(Url).ReadResultAsync<Member>(options);
 
-        Assert.Equal("Ann", result.Value.FullName);
+        Assert.AreEqual("Ann", result.Value.FullName);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task Success_HonorsCharsetOfResponse()
     {
         var response = new HttpResponseMessage { Content = new StringContent("\"però\"", Encoding.Latin1, "application/json") };
 
-        Assert.Equal("però", (await Task.FromResult(response).ReadResultAsync<string>()).Value);
+        Assert.AreEqual("però", (await Task.FromResult(response).ReadResultAsync<string>()).Value);
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.OK)]
-    [InlineData(HttpStatusCode.Accepted)]
-    [InlineData(HttpStatusCode.NoContent)]
+        [TestMethod]
+        [DataRow(HttpStatusCode.OK)]
+    [DataRow(HttpStatusCode.Accepted)]
+    [DataRow(HttpStatusCode.NoContent)]
     public async Task Unit_SucceedsWithoutReadingBody(HttpStatusCode status)
     {
         var response = new HttpResponseMessage(status) { Content = new BrokenContent() };
 
-        Assert.True((await Task.FromResult(response).ReadResultAsync<Unit>()).IsSuccess);
+        Assert.IsTrue((await Task.FromResult(response).ReadResultAsync<Unit>()).IsSuccess);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(" \r\n")]
-    [InlineData("null")]
-    [InlineData(" null ")]
+        [TestMethod]
+        [DataRow("")]
+    [DataRow(" \r\n")]
+    [DataRow("null")]
+    [DataRow(" null ")]
     public async Task EmptyOrNullBody_IsFailure(string body)
     {
         await AssertEmpty<Member>();
@@ -71,116 +71,116 @@ public class HttpResponseExtensionsTests
         {
             var error = (await Responding(200, body).GetAsync(Url).ReadResultAsync<T>()).Error;
 
-            Assert.Equal("Http.EmptyBody", error.Code);
-            Assert.Equal(ErrorType.Unexpected, error.Type);
+            Assert.AreEqual("Http.EmptyBody", error.Code);
+            Assert.AreEqual(ErrorType.Unexpected, error.Type);
         }
     }
 
-    [Fact]
+    [TestMethod]
     public async Task NullBody_IsNone_ForMaybe()
     {
         var options = new JsonSerializerOptions().AddRailway();
 
-        Assert.Equal(
+        Assert.AreEqual(
             Result.Success(Maybe<int>.None()),
             await Responding(200, "null").GetAsync(Url).ReadResultAsync<Maybe<int>>(options));
     }
 
-    [Fact]
+    [TestMethod]
     public async Task DefaultValues_AreNotMistakenForEmptyBody()
     {
-        Assert.Equal(0, (await Responding(200, "0").GetAsync(Url).ReadResultAsync<int>()).Value);
-        Assert.Equal("", (await Responding(200, "\"\"").GetAsync(Url).ReadResultAsync<string>()).Value);
+        Assert.AreEqual(0, (await Responding(200, "0").GetAsync(Url).ReadResultAsync<int>()).Value);
+        Assert.AreEqual("", (await Responding(200, "\"\"").GetAsync(Url).ReadResultAsync<string>()).Value);
     }
 
-    [Theory]
-    [InlineData("<html>login</html>")]
-    [InlineData("""{"id":1,""")]
-    [InlineData("[]")]
+        [TestMethod]
+        [DataRow("<html>login</html>")]
+    [DataRow("""{"id":1,""")]
+    [DataRow("[]")]
     public async Task MalformedSuccessBody_IsExceptionError(string body)
     {
         var error = (await Responding(200, body).GetAsync(Url).ReadResultAsync<Member>()).Error;
 
-        Assert.IsType<JsonException>(Assert.IsType<ExceptionError>(error).Exception);
+        TestAssert.IsType<JsonException>(TestAssert.IsType<ExceptionError>(error).Exception);
     }
 
     // ---- fallimento ----
 
-    [Theory]
-    [InlineData(422, ErrorType.Failure)]
-    [InlineData(400, ErrorType.Validation)]
-    [InlineData(401, ErrorType.Unauthorized)]
-    [InlineData(403, ErrorType.Forbidden)]
-    [InlineData(404, ErrorType.NotFound)]
-    [InlineData(409, ErrorType.Conflict)]
-    [InlineData(304, ErrorType.Unexpected)]
-    [InlineData(418, ErrorType.Unexpected)]
-    [InlineData(503, ErrorType.Unexpected)]
+        [TestMethod]
+        [DataRow(422, ErrorType.Failure)]
+    [DataRow(400, ErrorType.Validation)]
+    [DataRow(401, ErrorType.Unauthorized)]
+    [DataRow(403, ErrorType.Forbidden)]
+    [DataRow(404, ErrorType.NotFound)]
+    [DataRow(409, ErrorType.Conflict)]
+    [DataRow(304, ErrorType.Unexpected)]
+    [DataRow(418, ErrorType.Unexpected)]
+    [DataRow(503, ErrorType.Unexpected)]
     public async Task FailureWithoutBody_ComesFromStatus(int status, ErrorType type)
     {
         var client = Responding(status, "");
 
         var error = (await client.GetAsync(Url).ReadResultAsync<Member>()).Error;
 
-        Assert.Equal($"Http.{status}", error.Code);
-        Assert.Equal(type, error.Type);
-        Assert.NotEmpty(error.Message);
-        Assert.Null(error.Field);
-        Assert.Equal(error, (await client.GetAsync(Url).ReadResultAsync<Unit>()).Error);
+        Assert.AreEqual($"Http.{status}", error.Code);
+        Assert.AreEqual(type, error.Type);
+        Assert.IsFalse(string.IsNullOrEmpty(error.Message));
+        Assert.IsNull(error.Field);
+        Assert.AreEqual(error, (await client.GetAsync(Url).ReadResultAsync<Unit>()).Error);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ProblemDetails_RestoresCodeMessageAndField()
     {
         var client = Responding(409, """{"title":"Conflict","detail":"Già usata","code":"Email.Taken","field":"email"}""");
 
         var result = await client.GetAsync(Url).ReadResultAsync<Member>();
 
-        Assert.Equal(new Error("Email.Taken", "Già usata", ErrorType.Conflict, "email"), result.Error);
+        Assert.AreEqual(new Error("Email.Taken", "Già usata", ErrorType.Conflict, "email"), result.Error);
     }
 
-    [Theory]
-    [InlineData("""{"title":"No member","detail":"Member 1 is missing"}""", "Member 1 is missing")]
-    [InlineData("""{"title":"No member"}""", "No member")]
-    [InlineData("""{"title":"No member","detail":""}""", "No member")]
-    [InlineData("""{"title":"","detail":null,"code":"","field":""}""", "Not Found")]
-    [InlineData("""{"title":[],"detail":{},"code":42,"field":true,"errors":["x"]}""", "Not Found")]
-    [InlineData("""{"message":"other API"}""", "Not Found")]
-    [InlineData("<html>404</html>", "Not Found")]
-    [InlineData("""{"title":"trunc""", "Not Found")]
-    [InlineData("""{"title":"\ud800"}""", "Not Found")]
-    [InlineData("[1]", "Not Found")]
-    [InlineData("\"text\"", "Not Found")]
-    [InlineData("null", "Not Found")]
+        [TestMethod]
+        [DataRow("""{"title":"No member","detail":"Member 1 is missing"}""", "Member 1 is missing")]
+    [DataRow("""{"title":"No member"}""", "No member")]
+    [DataRow("""{"title":"No member","detail":""}""", "No member")]
+    [DataRow("""{"title":"","detail":null,"code":"","field":""}""", "Not Found")]
+    [DataRow("""{"title":[],"detail":{},"code":42,"field":true,"errors":["x"]}""", "Not Found")]
+    [DataRow("""{"message":"other API"}""", "Not Found")]
+    [DataRow("<html>404</html>", "Not Found")]
+    [DataRow("""{"title":"trunc""", "Not Found")]
+    [DataRow("""{"title":"\ud800"}""", "Not Found")]
+    [DataRow("[1]", "Not Found")]
+    [DataRow("\"text\"", "Not Found")]
+    [DataRow("null", "Not Found")]
     public async Task ForeignErrorBody_FallsBackFieldByField(string body, string message)
     {
         var result = await Responding(404, body).GetAsync(Url).ReadValidationResultAsync<Member>();
 
-        Assert.Equal([Error.NotFound("Http.404", message)], result.Errors);
+        Assert.AreEqual([Error.NotFound("Http.404", message)], result.Errors);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task UnreadableCharset_FallsBackToStatus()
     {
         var response = new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new ByteArrayContent("{}"u8.ToArray()) };
         response.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "nope" };
 
-        Assert.Equal("Http.404", (await Task.FromResult(response).ReadResultAsync<Member>()).Error.Code);
+        Assert.AreEqual("Http.404", (await Task.FromResult(response).ReadResultAsync<Member>()).Error.Code);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task UnknownStatusWithoutReason_StillHasMessage()
     {
         var error = (await Responding(599, "").GetAsync(Url).ReadResultAsync<Member>()).Error;
 
-        Assert.Equal(Error.Unexpected("Http.599", "HTTP 599"), error);
+        Assert.AreEqual(Error.Unexpected("Http.599", "HTTP 599"), error);
     }
 
     // ---- validazione ----
 
-    [Theory]
-    [InlineData(400)]
-    [InlineData(422)]
+        [TestMethod]
+        [DataRow(400)]
+    [DataRow(422)]
     public async Task ValidationProblem_RestoresEveryMessage(int status)
     {
         var client = Responding(status, """
@@ -190,43 +190,43 @@ public class HttpResponseExtensionsTests
         var all = await client.GetAsync(Url).ReadValidationResultAsync<Member>();
         var first = await client.GetAsync(Url).ReadResultAsync<Member>();
 
-        Assert.Equal(
+        Assert.AreEqual(
             [
                 Error.Validation($"Http.{status}", "empty", "email"),
                 Error.Validation($"Http.{status}", "format", "email"),
                 Error.Validation($"Http.{status}", "whole", ""),
             ],
             all.Errors);
-        Assert.Equal(all.Errors[0], first.Error);
+        Assert.AreEqual(all.Errors[0], first.Error);
     }
 
-    [Theory]
-    [InlineData("{}")]
-    [InlineData("""{"email":[]}""")]
-    [InlineData("""["email"]""")]
-    [InlineData("null")]
+        [TestMethod]
+        [DataRow("{}")]
+    [DataRow("""{"email":[]}""")]
+    [DataRow("""["email"]""")]
+    [DataRow("null")]
     public async Task ValidationProblemWithoutMessages_IsSingleError(string errors)
     {
         var client = Responding(400, $$"""{"title":"Invalid","errors":{{errors}}}""");
 
         var result = await client.GetAsync(Url).ReadValidationResultAsync<Member>();
 
-        Assert.Equal([Error.Validation("Http.400", "Invalid")], result.Errors);
+        Assert.AreEqual([Error.Validation("Http.400", "Invalid")], result.Errors);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ErrorsOnOtherStatus_KeepTypeOfStatus()
     {
         var client = Responding(409, """{"title":"Conflict","errors":{"email":["taken"]}}""");
 
         var result = await client.GetAsync(Url).ReadValidationResultAsync<Member>();
 
-        Assert.Equal([Error.Conflict("Http.409", "Conflict")], result.Errors);
+        Assert.AreEqual([Error.Conflict("Http.409", "Conflict")], result.Errors);
     }
 
     // ---- rete, timeout, annullamento ----
 
-    [Fact]
+    [TestMethod]
     public async Task NetworkFailure_IsExceptionError()
     {
         var exception = new HttpRequestException("no route");
@@ -235,23 +235,23 @@ public class HttpResponseExtensionsTests
         var error = (await client.GetAsync(Url).ReadResultAsync<Member>()).Error;
         var errors = (await client.DeleteAsync(Url).ReadValidationResultAsync<Unit>()).Errors;
 
-        Assert.Same(exception, Assert.IsType<ExceptionError>(error).Exception);
-        Assert.Same(exception, Assert.IsType<ExceptionError>(Assert.Single(errors)).Exception);
+        Assert.AreSame(exception, TestAssert.IsType<ExceptionError>(error).Exception);
+        Assert.AreSame(exception, TestAssert.IsType<ExceptionError>(TestAssert.Single(errors)).Exception);
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.OK)]
-    [InlineData(HttpStatusCode.NotFound)]
+        [TestMethod]
+        [DataRow(HttpStatusCode.OK)]
+    [DataRow(HttpStatusCode.NotFound)]
     public async Task ConnectionLostWhileReadingBody_IsExceptionError(HttpStatusCode status)
     {
         var response = new HttpResponseMessage(status) { Content = new BrokenContent() };
 
         var error = (await Task.FromResult(response).ReadResultAsync<Member>()).Error;
 
-        Assert.IsType<HttpRequestException>(Assert.IsType<ExceptionError>(error).Exception);
+        TestAssert.IsType<HttpRequestException>(TestAssert.IsType<ExceptionError>(error).Exception);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task ClientTimeout_IsExceptionError()
     {
         var client = Client(NeverResponds);
@@ -259,52 +259,52 @@ public class HttpResponseExtensionsTests
 
         var error = (await client.GetAsync(Url).ReadResultAsync<Member>()).Error;
 
-        Assert.IsType<TimeoutException>(Assert.IsType<ExceptionError>(error).Exception.InnerException);
+        TestAssert.IsType<TimeoutException>(TestAssert.IsType<ExceptionError>(error).Exception.InnerException);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task CancelledRequest_Propagates()
     {
         using var source = new CancellationTokenSource(50);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
             Client(NeverResponds).GetAsync(Url, source.Token).ReadResultAsync<Member>(cancellationToken: source.Token));
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.OK)]
-    [InlineData(HttpStatusCode.NotFound)]
+        [TestMethod]
+        [DataRow(HttpStatusCode.OK)]
+    [DataRow(HttpStatusCode.NotFound)]
     public async Task CancelledWhileReadingBody_PropagatesAndDisposes(HttpStatusCode status)
     {
         using var source = new CancellationTokenSource(50);
         var response = new TrackedResponse(status) { Content = new StreamContent(new NeverEndingStream()) };
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
             Task.FromResult<HttpResponseMessage>(response).ReadResultAsync<Member>(cancellationToken: source.Token)
                 .WaitAsync(TimeSpan.FromSeconds(10)));
 
-        Assert.True(response.Disposed);
+        Assert.IsTrue(response.Disposed);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task AlreadyCancelled_PropagatesAndDisposes()
     {
         var response = new TrackedResponse(HttpStatusCode.OK);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
             Task.FromResult<HttpResponseMessage>(response).ReadResultAsync<Unit>(cancellationToken: new(canceled: true)));
 
-        Assert.True(response.Disposed);
+        Assert.IsTrue(response.Disposed);
     }
 
     // ---- rilascio ----
 
-    [Theory]
-    [InlineData(200, "1")]
-    [InlineData(200, "")]
-    [InlineData(200, "{")]
-    [InlineData(404, "{}")]
-    [InlineData(404, "<html>")]
+        [TestMethod]
+        [DataRow(200, "1")]
+    [DataRow(200, "")]
+    [DataRow(200, "{")]
+    [DataRow(404, "{}")]
+    [DataRow(404, "<html>")]
     public async Task Response_IsAlwaysDisposed(int status, string body)
     {
         var forValue = new TrackedResponse((HttpStatusCode)status) { Content = new StringContent(body) };
@@ -313,8 +313,8 @@ public class HttpResponseExtensionsTests
         await Task.FromResult<HttpResponseMessage>(forValue).ReadResultAsync<int>();
         await Task.FromResult<HttpResponseMessage>(forUnit).ReadValidationResultAsync<Unit>();
 
-        Assert.True(forValue.Disposed);
-        Assert.True(forUnit.Disposed);
+        Assert.IsTrue(forValue.Disposed);
+        Assert.IsTrue(forUnit.Disposed);
     }
 
     // ---- supporto ----
